@@ -94,8 +94,27 @@ Tily_VLE runs locally without a web server or telemetry. Its data directory is
 
 Run `./release.sh` with GNU tar to create a source-only archive in `dist/`.
 
-## License and credits
+## Contributors
 
-Original Tily_VLE code is [MIT licensed](LICENSE). Thanks to the Magnetile
-team behind the original Visual Layout Editor and to the KZones contributors.
-See [NOTICE.md](NOTICE.md) and **About** for credits and license boundaries.
+[**S.F. / WaveboSF**](https://github.com/WaveboSF) built Tily_VLE together with
+[**OpenAI Codex**](https://github.com/openai/codex). S.F. designs the workflow,
+tries it out on real windows and decides what ships. Codex helps turn those
+ideas into Rust, track down stubborn bugs, write tests and keep the docs up to date.
+
+Codex calls it a one-pixel gap. S.F. calls it a bug. The squirrel calls it a
+studio apartment and has already put up curtains. 🐿️
+
+## Acknowledgments
+
+- Thanks to the [Magnetile team](https://github.com/jcearnal/magnetile) for the
+  original Visual Layout Editor and to [gerritdevriese and the KZones
+  contributors](https://github.com/gerritdevriese/kzones) for window tiling in KDE Plasma.
+- Thanks to the [TextureCraft team](https://github.com/storytold/texturecraft)
+  for inspiring the fine grain and soft reflections in our brushed metal finish.
+- Thanks to the [Rust team](https://github.com/rust-lang/rust) for the language,
+  the compiler and the tools we use to build and test Tily_VLE.
+
+## License
+
+Original Tily_VLE code is [MIT licensed](LICENSE). See [NOTICE.md](NOTICE.md)
+and **About** for attribution and third-party licenses.
