@@ -373,8 +373,6 @@ pub fn icon() -> IconData {
     }
 }
 
-// Many short tapered marks over longer, softer highlights. Wrap each mark
-// at the tile boundaries so the surface stays continuous at any window size.
 pub(crate) fn brushing() -> ColorImage {
     const W: usize = 1024;
     const H: usize = 256;

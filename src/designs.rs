@@ -1,5 +1,3 @@
-//! Compact designs. Each rectangle uses left, top, right, bottom percentages.
-//! Shared edges ensure the entire screen is tiled before KZones adds spacing.
 use crate::{
     model::{Layout, Screen, Zone},
     tr,
@@ -36,7 +34,6 @@ pub fn compact(screen: Screen) -> Vec<Layout> {
         layout
     };
     vec![
-        // 16:9
         design(
             tr("Notebook", "Notizbuch"),
             0,
@@ -67,7 +64,6 @@ pub fn compact(screen: Screen) -> Vec<Layout> {
                 [67, 68, 100, 100],
             ],
         ),
-        // 16:10
         design(
             tr("Proofreader", "Korrektur"),
             0,
@@ -99,7 +95,6 @@ pub fn compact(screen: Screen) -> Vec<Layout> {
                 [70, 58, 100, 100],
             ],
         ),
-        // 21:9
         design(
             tr("Cinema", "Kino"),
             0,
@@ -137,7 +132,6 @@ pub fn compact(screen: Screen) -> Vec<Layout> {
                 [75, 55, 100, 100],
             ],
         ),
-        // 32:9
         design(
             tr("Double studio", "Doppelstudio"),
             0,

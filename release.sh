@@ -1,5 +1,4 @@
 #!/bin/sh
-# Build the public source archive from an explicit list of regular files.
 set -eu
 cd "$(dirname "$0")"
 version=$(sed -n 's/^version = "\([0-9.]*\)"/\1/p' Cargo.toml)

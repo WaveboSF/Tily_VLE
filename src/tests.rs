@@ -163,7 +163,6 @@ fn the_grain_is_stable_and_varies_in_both_directions() {
     assert_ne!(&a.pixels[..1024], &a.pixels[1024..2048]);
 }
 
-// Drive the real canvas response logic with egui pointer input, without KWin.
 struct Harness {
     ctx: Context,
     editor: Editor,

@@ -1,5 +1,3 @@
-//! Geometry stays in KZones percentages. Pixel controls operate on the rounded
-//! logical window frames used by KZones 0.9.2, including its asymmetric inset.
 use crate::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -97,7 +95,6 @@ impl Zone {
         }
     }
 
-    // -1 and 1 designate the leading and trailing resize handles. 0 moves the zone.
     pub fn drag(&mut self, axis: usize, side: i8, delta: f64, min: f64) {
         let (s, e) = (self.start(axis), self.end(axis));
         let min = min.min(e - s);
@@ -126,7 +123,6 @@ pub struct Divider {
     pub at: f64,
     pub from: f64,
     pub to: f64,
-    // true when the zone ends at the divider.
     pub sides: Vec<(usize, bool)>,
 }
 
@@ -161,8 +157,6 @@ impl Layout {
                 .all(|z| z.frame(screen, self.gap())[2..].iter().all(|v| *v >= 1.))
     }
 
-    // KZones rounds position and width separately. Snap the end points once
-    // when building a new template so neighboring frames share a pixel edge.
     pub fn align_edges(&mut self, screen: Screen) {
         let gap = self.gap();
         for a in 0..2 {
@@ -200,8 +194,6 @@ impl Layout {
         true
     }
 
-    // At a T junction, move every touching segment together. Separate
-    // collinear edges meeting only at a corner remain independently draggable.
     pub fn dividers(&self) -> Vec<Divider> {
         let mut result = vec![];
         for a in 0..2 {
@@ -269,7 +261,6 @@ impl Layout {
         }
     }
 
-    // Expand selection until no partially covered zone is left.
     pub fn selection(&self, mut bounds: Zone) -> Vec<usize> {
         let mut ids = Vec::new();
         loop {

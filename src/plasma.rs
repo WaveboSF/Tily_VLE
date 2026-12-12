@@ -269,7 +269,6 @@ impl Backend for KWin {
             }
             self.wait(false)?;
         }
-        // Scripting.start reparses kwinrc in KWin before instantiating the enabled script.
         bus("start")?;
         self.wait(true)
     }

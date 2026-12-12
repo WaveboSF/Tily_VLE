@@ -93,10 +93,6 @@ Tily_VLE runs locally without a web server or telemetry. Its data directory is
   application identifiers.
 
 Run `./release.sh` with GNU tar to create a source-only archive in `dist/`.
-The script selects the Rust sources, build metadata, desktop assets, public
-documentation and license. Use a fresh repository from the extracted archive
-when distributing a clean source snapshot. Keep local history, desktop
-settings, personal layouts and backups private.
 
 ## License and credits
 

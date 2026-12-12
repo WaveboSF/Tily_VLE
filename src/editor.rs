@@ -850,7 +850,6 @@ fn number(ui: &mut Ui, v: &mut f64) -> bool {
     .changed()
 }
 
-// Round both edges so the dimensions match the actual full-screen preview.
 pub fn physical(frame: [f64; 4], scale: f64) -> [f64; 4] {
     let [x, y, w, h] = frame;
     let (left, top) = ((x * scale).round(), (y * scale).round());
