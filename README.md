@@ -8,7 +8,25 @@ Plasma light or dark palette while the app runs.
 
 ![Tily_VLE showing four equal windows in a 2 × 2 layout on a 32:9 display](docs/four-corners.png)
 
-## Build and run
+## Linux download
+
+[Download Tily_VLE 1.0.0 for Linux x86-64](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.0.0/Tily_VLE-1.0.0-linux-x86_64.tar.gz)
+and [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.0.0/SHA256SUMS)
+into the same directory. The binary targets glibc 2.31 or newer and requires a
+graphical session with Wayland or X11 and OpenGL. Check the archive first.
+Continue only if the checksum matches.
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf Tily_VLE-1.0.0-linux-x86_64.tar.gz
+cd Tily_VLE-1.0.0-linux-x86_64
+./tily-vle
+```
+
+The editor could also be adapted to macOS and Windows 11. This release targets
+KDE Plasma on Linux.
+
+## Build from source on Linux
 
 Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual
 Wayland or X11 and OpenGL runtime libraries. A desktop portal provides native
