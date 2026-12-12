@@ -6,6 +6,8 @@ aspect ratio. The interface follows the system language at startup (German or
 English, with English as fallback). The brushed metal surfaces follow the
 Plasma light or dark palette while the app runs.
 
+![Tily_VLE showing four equal windows in a 2 × 2 layout on a 32:9 display](docs/four-corners.png)
+
 ## Build and run
 
 Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual

@@ -6,8 +6,9 @@ test -n "$version"
 mkdir -p target dist
 stage=$(mktemp -d target/source.XXXXXXXX)
 root="$stage/Tily_VLE"
-mkdir -p "$root/src"
-for file in .gitattributes Cargo.toml Cargo.lock README.md NOTICE.md LICENSE tily-vle.svg tily-vle.desktop \
+mkdir -p "$root/src" "$root/docs"
+test ! -L docs || exit 1
+for file in docs/four-corners.png .gitattributes Cargo.toml Cargo.lock README.md NOTICE.md LICENSE tily-vle.svg tily-vle.desktop \
     src/main.rs src/designs.rs src/editor.rs src/gallery.rs src/look.rs src/model.rs src/plasma.rs src/tests.rs
 do
     test -f "$file" && test ! -L "$file" || exit 1
