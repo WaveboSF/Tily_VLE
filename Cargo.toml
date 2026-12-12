@@ -1,12 +1,12 @@
 [package]
 name = "tily-vle"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
 license = "MIT"
 description = "Native zone layout editor for KZones on KDE Plasma"
-include = ["src/*.rs", "README.md", "Cargo.toml", "Cargo.lock", "LICENSE", "NOTICE.md", "tily-vle.desktop", "tily-vle.svg"]
+include = ["src/*.rs", "README.md", "Cargo.toml", "Cargo.lock", "LICENSE", "NOTICE.md", "tily-vle.desktop", "icons/tily-vle-256.png", "icons/tily-vle-512.png"]
 
 [dependencies]
 eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "clipboard"] }

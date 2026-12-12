@@ -374,3 +374,26 @@ fn desktop_palette_and_system_theme_switch_both_ways() {
     assert!(look::Theme::from_palette("", Some(egui::Theme::Dark)).dark);
     assert!(!look::Theme::from_palette("", Some(egui::Theme::Light)).dark);
 }
+
+#[test]
+fn application_and_desktop_icons_decode_with_transparency() {
+    let app = crate::look::icon();
+    let desktop =
+        eframe::icon_data::from_png_bytes(include_bytes!("../icons/tily-vle-512.png")).unwrap();
+    for (icon, size) in [(app, 256), (desktop, 512)] {
+        assert_eq!((icon.width, icon.height), (size, size));
+        let side = size as usize;
+        let alpha = |x: usize, y: usize| icon.rgba[(y * side + x) * 4 + 3];
+        for x in [0, side - 1] {
+            for y in [0, side - 1] {
+                assert_eq!(alpha(x, y), 0);
+            }
+        }
+        let visible = icon
+            .rgba
+            .chunks_exact(4)
+            .filter(|pixel| pixel[3] >= 240)
+            .count();
+        assert!(visible > side * side * 3 / 4);
+    }
+}

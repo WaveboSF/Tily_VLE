@@ -1,4 +1,4 @@
-# Tily_VLE
+# <img src="icons/tily-vle-256.png" width="64" height="64" alt="Toucan and squirrel"> Tily_VLE
 
 Tily_VLE is a native Rust window layout editor for KDE Plasma. Design a layout
 over the desktop in full screen or use a window that preserves the monitor's
@@ -10,21 +10,28 @@ Plasma light or dark palette while the app runs.
 
 ## Linux download
 
-[Download Tily_VLE 1.0.0 for Linux x86-64](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.0.0/Tily_VLE-1.0.0-linux-x86_64.tar.gz)
-and [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.0.0/SHA256SUMS)
+[Download Tily_VLE 1.1.0 for Linux x86-64](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.0/Tily_VLE-1.1.0-linux-x86_64.tar.gz)
+and [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.0/SHA256SUMS)
 into the same directory. The binary targets glibc 2.31 or newer and requires a
 graphical session with Wayland or X11 and OpenGL. Check the archive first.
 Continue only if the checksum matches.
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf Tily_VLE-1.0.0-linux-x86_64.tar.gz
-cd Tily_VLE-1.0.0-linux-x86_64
+tar -xzf Tily_VLE-1.1.0-linux-x86_64.tar.gz
+cd Tily_VLE-1.1.0-linux-x86_64
 ./tily-vle
 ```
 
-The editor could also be adapted to macOS and Windows 11. This release targets
-KDE Plasma on Linux.
+## Platform availability
+
+Tily_VLE is developed primarily for Linux and KDE Plasma.
+
+Native versions have also been successfully built and tested on Windows 11 and macOS for internal evaluation.
+
+Public releases, source code and support are currently limited to the Linux edition.
+
+Tily_VLE is an independent open-source project and is not affiliated with or endorsed by any operating system vendor.
 
 ## Build from source on Linux
 
@@ -38,13 +45,19 @@ cargo build --release --locked
 ./target/release/tily-vle
 ```
 
-For a per-user installation, include `$HOME/.local/bin` in the desktop
-session's PATH and install these three files.
+## Install for your user account
+
+Include `$HOME/.local/bin` in the desktop session's PATH. From the extracted
+Linux package, run the following commands. For a source build, replace
+`./tily-vle` in the first command with `target/release/tily-vle`.
 
 ```sh
-install -Dm755 target/release/tily-vle "$HOME/.local/bin/tily-vle"
+install -Dm755 ./tily-vle "$HOME/.local/bin/tily-vle"
 install -Dm644 tily-vle.desktop "$HOME/.local/share/applications/tily-vle.desktop"
-install -Dm644 tily-vle.svg "$HOME/.local/share/icons/hicolor/scalable/apps/tily-vle.svg"
+for size in 256 512; do
+    install -Dm644 "icons/tily-vle-$size.png" \
+        "$HOME/.local/share/icons/hicolor/${size}x${size}/apps/tily-vle-toucan.png"
+done
 ```
 
 KScreen's `kscreen-doctor` supplies resolution, scale, rotation and, when the

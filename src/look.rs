@@ -345,32 +345,8 @@ pub fn logo(p: &Painter, r: Rect, c: Color32) {
 }
 
 pub fn icon() -> IconData {
-    let mut rgba = vec![];
-    for y in 0..64 {
-        for x in 0..64 {
-            let color = if x < 4
-                || y < 4
-                || x > 59
-                || y > 59
-                || (24..29).contains(&x)
-                || (x >= 29 && (28..33).contains(&y))
-            {
-                [0, 0, 0, 0]
-            } else if x < 24 {
-                [43, 144, 234, 255]
-            } else if y < 28 {
-                [87, 188, 240, 255]
-            } else {
-                [126, 218, 253, 255]
-            };
-            rgba.extend_from_slice(&color);
-        }
-    }
-    IconData {
-        rgba,
-        width: 64,
-        height: 64,
-    }
+    eframe::icon_data::from_png_bytes(include_bytes!("../icons/tily-vle-256.png"))
+        .expect("Invalid embedded icon")
 }
 
 pub(crate) fn brushing() -> ColorImage {
