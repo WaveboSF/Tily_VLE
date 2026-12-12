@@ -568,22 +568,37 @@ impl App {
                     ))
                     .color(self.theme.accent),
                 );
-                ui.label(tr(
-                    "© 2026 WaveboSF & Tily_VLE contributors",
-                    "© 2026 WaveboSF und die Mitwirkenden von Tily_VLE",
-                ));
+                ui.label(
+                    RichText::new(tr(
+                        "Built by S.F. / WaveboSF and OpenAI Codex",
+                        "Entwickelt von S.F. / WaveboSF und OpenAI Codex",
+                    ))
+                    .strong(),
+                );
+                ui.label("© 2026 S.F. / WaveboSF");
                 ui.separator();
-                ui.label(tr("Thank you to the Magnetile team for the original Visual Layout Editor and to gerritdevriese and the KZones contributors for their work on window tiling in KDE Plasma.",
-                        "Vielen Dank an das Magnetile-Team für den ursprünglichen Visual Layout Editor und an gerritdevriese und alle KZones-Mitwirkenden für ihre Arbeit am Fenster-Tiling in KDE Plasma."));
+                ui.label(
+                    RichText::new(tr("Special thanks", "Unser Dank")).color(self.theme.accent),
+                );
                 ui.label(tr(
+                    "Thank you to the Magnetile team for the original Visual Layout Editor and to gerritdevriese and the KZones team for window tiling in KDE Plasma.",
+                    "Vielen Dank an das Magnetile-Team für den ursprünglichen Visual Layout Editor und an gerritdevriese und das KZones-Team für das Fenster-Tiling in KDE Plasma.",
+                ));
+                ui.label(tr(
+                    "Thanks to the TextureCraft team for inspiring our brushed metal finish and to the Rust team for the language and tools.",
+                    "Danke an das TextureCraft-Team für die Inspiration zur gebürsteten Metalloberfläche und an das Rust-Team für die Sprache und die Werkzeuge.",
+                ));
+                ui.small(tr(
                     "Magnetile and KZones retain their GPL-3.0 licenses.",
                     "Für Magnetile und KZones gilt weiterhin die GPL-3.0.",
                 ));
-                ui.label("github.com/jcearnal/magnetile   ·   github.com/gerritdevriese/kzones");
+                ui.small("github.com/jcearnal/magnetile   ·   github.com/gerritdevriese/kzones");
                 ui.collapsing(tr("MIT license", "MIT-Lizenz"), |ui| {
-                    ScrollArea::vertical().max_height(240.).show(ui, |ui| {
-                        ui.small(include_str!("../LICENSE"));
-                    });
+                    ScrollArea::vertical()
+                        .max_height((ctx.content_rect().height() - 505.).clamp(65., 240.))
+                        .show(ui, |ui| {
+                            ui.small(include_str!("../LICENSE"));
+                        });
                 });
                 close = ui.button(tr("Close", "Schließen")).clicked();
             }
