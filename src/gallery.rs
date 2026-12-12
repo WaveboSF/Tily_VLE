@@ -570,12 +570,23 @@ impl App {
                 );
                 ui.label(
                     RichText::new(tr(
-                        "Built by S.F. / WaveboSF and OpenAI Codex",
-                        "Entwickelt von S.F. / WaveboSF und OpenAI Codex",
+                        "Built by S.F. WaveboSF and OpenAI Codex",
+                        "Entwickelt von S.F. WaveboSF und OpenAI Codex",
                     ))
                     .strong(),
                 );
-                ui.label("© 2026 S.F. / WaveboSF");
+                ui.label("© 2026 S.F. WaveboSF");
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("Downloads  ·  Linux, Windows 11, macOS");
+                    let url = "https://github.com/WaveboSF/Tily_VLE/releases/latest";
+                    if ui
+                        .button(tr("Copy link", "Link kopieren"))
+                        .on_hover_text(url)
+                        .clicked()
+                    {
+                        ctx.copy_text(url.to_owned());
+                    }
+                });
                 ui.separator();
                 ui.label(
                     RichText::new(tr("Special thanks", "Unser Dank")).color(self.theme.accent),
@@ -595,7 +606,7 @@ impl App {
                 ui.small("github.com/jcearnal/magnetile   ·   github.com/gerritdevriese/kzones");
                 ui.collapsing(tr("MIT license", "MIT-Lizenz"), |ui| {
                     ScrollArea::vertical()
-                        .max_height((ctx.content_rect().height() - 505.).clamp(65., 240.))
+                        .max_height((ctx.content_rect().height() - 535.).clamp(65., 240.))
                         .show(ui, |ui| {
                             ui.small(include_str!("../LICENSE"));
                         });

@@ -1,37 +1,77 @@
 # <img src="icons/tily-vle-256.png" width="64" height="64" alt="Toucan and squirrel"> Tily_VLE
 
-Tily_VLE is a native Rust window layout editor for KDE Plasma. Design a layout
+Tily_VLE is a native Rust window layout editor for Linux, Windows 11 and macOS. Design a layout
 over the desktop in full screen or use a window that preserves the monitor's
 aspect ratio. The interface follows the system language at startup (German or
 English, with English as fallback). The brushed metal surfaces follow the
-Plasma light or dark palette while the app runs.
+system light or dark palette while the app runs.
 
 ![Tily_VLE showing four equal windows in a 2 × 2 layout on a 32:9 display](docs/four-corners.png)
 
-## Linux download
+## Downloads
 
-[Download Tily_VLE 1.1.0 for Linux x86-64](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.0/Tily_VLE-1.1.0-linux-x86_64.tar.gz)
-and [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.0/SHA256SUMS)
-into the same directory. The binary targets glibc 2.31 or newer and requires a
-graphical session with Wayland or X11 and OpenGL. Check the archive first.
-Continue only if the checksum matches.
+| Platform | Download | Getting started |
+| --- | --- | --- |
+| Linux x86-64 | [TAR.GZ](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-x86_64.tar.gz) | Extract and run `./tily-vle`. KZones is a separate install for KDE Plasma. |
+| Windows 11 x64 | [ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Windows11-x64.zip) | Extract the ZIP and open `tily-vle.exe`. No Tily_VLE installer is required. |
+| macOS, Apple silicon and Intel | [Universal ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal.zip) | Extract the ZIP and move `Tily_VLE.app` to Applications. |
+
+[SHA256SUMS for all three downloads](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+
+The Windows executable is unsigned and needs the Visual C++ v14 x64 runtime
+(`VCRUNTIME140.dll`). The Mac app is ad hoc signed, without a Developer ID
+signature or notarization. Windows or macOS may warn or block startup.
+Keep your system protections enabled. Checksums verify that the downloaded
+bytes match the release.
+
+On macOS, only arranging other apps' windows requires Accessibility permission.
+You can edit layouts without it. On Windows and macOS, use **Arrange windows**
+to assign open windows to positions and **Restore positions** to undo the move
+before closing the dialog.
+
+Saved layouts persist across restarts. On Linux, an applied KZones layout
+also stays in its configuration. Tily_VLE does not register for automatic
+startup, reopen applications or reapply window assignments at login.
+
+The public source tree and build instructions cover Linux. The Windows and
+macOS editions are distributed as binaries only. Tily_VLE is independent of
+the operating system vendors.
+
+## Check your download
+
+Save the package and `SHA256SUMS` in the same folder. Run the command for
+your system from that folder. Stop if the checksum differs.
+
+**Linux**
 
 ```sh
-sha256sum -c SHA256SUMS
-tar -xzf Tily_VLE-1.1.0-linux-x86_64.tar.gz
-cd Tily_VLE-1.1.0-linux-x86_64
-./tily-vle
+sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-## Platform availability
+**Windows 11 (PowerShell)**
 
-Tily_VLE is developed primarily for Linux and KDE Plasma.
+```powershell
+$file = 'Tily_VLE-1.1.1-Windows11-x64.zip'
+$actual = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
+if (-not ((Get-Content SHA256SUMS) -contains "$actual  $file")) { throw 'Checksum mismatch' }
+```
 
-Native versions have also been successfully built and tested on Windows 11 and macOS for internal evaluation.
+**macOS**
 
-Public releases, source code and support are currently limited to the Linux edition.
+```sh
+grep -F '  Tily_VLE-1.1.1-macOS-universal.zip' SHA256SUMS | shasum -a 256 -c -
+```
 
-Tily_VLE is an independent open-source project and is not affiliated with or endorsed by any operating system vendor.
+## Run on Linux
+
+The Linux binary targets glibc 2.31 or newer and requires a graphical
+session with Wayland or X11 and OpenGL.
+
+```sh
+tar -xzf Tily_VLE-1.1.1-linux-x86_64.tar.gz
+cd Tily_VLE-1.1.1-linux-x86_64
+./tily-vle
+```
 
 ## Build from source on Linux
 
@@ -45,7 +85,7 @@ cargo build --release --locked
 ./target/release/tily-vle
 ```
 
-## Install for your user account
+## Install on Linux for your user account
 
 Include `$HOME/.local/bin` in the desktop session's PATH. From the extracted
 Linux package, run the following commands. For a source build, replace
@@ -111,8 +151,13 @@ function. These two targets have no end-to-end test here.
 
 ## Local data and sharing
 
-Tily_VLE runs locally without a web server or telemetry. Its data directory is
-`$XDG_DATA_HOME/tily-vle`, normally `~/.local/share/tily-vle`.
+Tily_VLE runs locally without a web server or telemetry. Layouts are stored per user.
+
+- Linux uses `$XDG_DATA_HOME/tily-vle`, normally `~/.local/share/tily-vle`.
+- Windows uses `%LOCALAPPDATA%\Tily_VLE`.
+- macOS uses `~/Library/Application Support/Tily_VLE`.
+
+The following files are stored locally.
 
 - `layouts.json` holds your library. **Save** leaves Plasma unchanged.
 - `backups/before-*.json` holds previous KZones layout lists. Import a backup
@@ -129,7 +174,7 @@ Run `./release.sh` with GNU tar to create a source-only archive in `dist/`.
 
 ## Contributors
 
-[**S.F. / WaveboSF**](https://github.com/WaveboSF) built Tily_VLE together with
+[**S.F. WaveboSF**](https://github.com/WaveboSF) built Tily_VLE together with
 [**OpenAI Codex**](https://github.com/openai/codex). S.F. designs the workflow,
 tries it out on real windows and decides what ships. Codex helps turn those
 ideas into Rust, track down stubborn bugs, write tests and keep the docs up to date.
