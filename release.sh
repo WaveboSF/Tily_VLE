@@ -1,0 +1,24 @@
+#!/bin/sh
+# Build the public source archive from an explicit list of regular files.
+set -eu
+cd "$(dirname "$0")"
+version=$(sed -n 's/^version = "\([0-9.]*\)"/\1/p' Cargo.toml)
+test -n "$version"
+mkdir -p target dist
+stage=$(mktemp -d target/source.XXXXXXXX)
+root="$stage/Tily_VLE"
+mkdir -p "$root/src"
+for file in .gitattributes Cargo.toml Cargo.lock README.md NOTICE.md LICENSE tily-vle.svg tily-vle.desktop \
+    src/main.rs src/designs.rs src/editor.rs src/gallery.rs src/look.rs src/model.rs src/plasma.rs src/tests.rs
+do
+    test -f "$file" && test ! -L "$file" || exit 1
+    install -m644 "$file" "$root/$file"
+done
+test -f release.sh && test ! -L release.sh || exit 1
+install -m755 release.sh "$root/release.sh"
+printf '%s\n' '/target/' '/dist/' '*.json' '*.log' '.env*' > "$root/.gitignore"
+tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner --mtime=@0 \
+    --mode='u+rwX,go+rX,go-w' -czf "$stage/source.tar.gz" -C "$stage" Tily_VLE
+output="dist/Tily_VLE-$version-source.tar.gz"
+mv -T "$stage/source.tar.gz" "$output"
+sha256sum "$output"

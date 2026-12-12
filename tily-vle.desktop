@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tily_VLE
+GenericName=Visual Layout Editor
+GenericName[de]=Visueller Layout-Editor
+Comment=Edit window zones for KDE Plasma
+Comment[de]=Fensterzonen für KDE Plasma bearbeiten
+Exec=tily-vle
+Icon=tily-vle
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Tiling;KZones;Magnetile;PlasmaZones;

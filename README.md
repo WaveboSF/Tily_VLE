@@ -1,0 +1,105 @@
+# Tily_VLE
+
+Tily_VLE is a native Rust window layout editor for KDE Plasma. Design a layout
+over the desktop in full screen or use a window that preserves the monitor's
+aspect ratio. The interface follows the system language at startup (German or
+English, with English as fallback). The brushed metal surfaces follow the
+Plasma light or dark palette while the app runs.
+
+## Build and run
+
+Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual
+Wayland or X11 and OpenGL runtime libraries. A desktop portal provides native
+file dialogs. Build with the included dependency lock file.
+
+```sh
+cargo test --locked
+cargo build --release --locked
+./target/release/tily-vle
+```
+
+For a per-user installation, include `$HOME/.local/bin` in the desktop
+session's PATH and install these three files.
+
+```sh
+install -Dm755 target/release/tily-vle "$HOME/.local/bin/tily-vle"
+install -Dm644 tily-vle.desktop "$HOME/.local/share/applications/tily-vle.desktop"
+install -Dm644 tily-vle.svg "$HOME/.local/share/icons/hicolor/scalable/apps/tily-vle.svg"
+```
+
+KScreen's `kscreen-doctor` supplies resolution, scale, rotation and, when the
+display reports its physical dimensions, estimated DPI. The fallback uses
+the window system's monitor information. Use **Reload** after changing the
+display configuration. On multiple monitors choose the preview display and
+move the app to it before entering full screen.
+
+## Edit
+
+- Choose a layout and double-click to edit in full screen. **Edit in window**
+  opens a scaled preview. **New layout** creates an independent layout.
+- **Basics** offers six starting points. Four more designs per aspect ratio
+  (16:9, 16:10, 21:9, 32:9) use 0, 2, 3 or 4 logical pixels of spacing.
+  The closest group opens automatically. All groups remain available and
+  adapt to portrait orientation.
+- **Linked** layouts tile the screen. Click to split a window, hold Shift for
+  the other direction, drag a divider or draw a selection and merge.
+- **Free placement** allows overlapping windows. Add a 1920 × 1080 placeholder,
+  draw one, or move and resize the selected one by its handles. Set X, Y, width
+  and height directly. Switch between screen pixels and Plasma logical pixels.
+- **F11** toggles full screen. **F2** hides or reveals the tool window.
+  **Ctrl+arrow** moves a selected window or divider by one logical pixel.
+  **Shift** resizes a free window with the arrow keys. **Ctrl+Z** undoes a
+  geometry change, **Ctrl+Shift+Z** redoes it and **Ctrl+S** saves locally.
+
+KZones uses percentage coordinates with logical pixel spacing on the full
+screen. The editor previews the rounded frames requested by KZones. Fractional
+scaling, window borders and application size constraints can change the final
+frame. At 125% scaling, some physical coordinates fall between logical pixels.
+
+## Apply to KDE Plasma
+
+Install and enable [KZones](https://github.com/gerritdevriese/kzones)
+separately. Save a layout in its configuration at least once. Direct transfer
+uses `kreadconfig6`, `kwriteconfig6`, `busctl` and GNU `timeout` in your session.
+
+**Apply to KZones** promotes an existing layout or replaces the first layout
+with the selected design. Other layouts are retained. The change applies to
+the KZones configuration for the whole session. The app backs up the old list,
+updates `[Script-kzones] layoutsJson` in `kwinrc`, reloads KZones and verifies
+the saved values. It aborts on conflicting edits and attempts to restore the
+previous settings if the reload fails. Use the KZones selector while moving a
+window or use the KZones shortcuts to place it. Existing windows stay in place
+until you tile them.
+
+Direct transfer and placement were tested with KZones 0.9.2
+in an isolated KWin Wayland session. Magnetile and PlasmaZones have
+JSON export only. Import the file with the target's layout or KZones import
+function. These two targets have no end-to-end test here.
+
+## Local data and sharing
+
+Tily_VLE runs locally without a web server or telemetry. Its data directory is
+`$XDG_DATA_HOME/tily-vle`, normally `~/.local/share/tily-vle`.
+
+- `layouts.json` holds your library. **Save** leaves Plasma unchanged.
+- `backups/before-*.json` holds previous KZones layout lists. Import a backup
+  to recover a design. To restore the entire list, paste its JSON into the
+  KZones settings and apply it there.
+- **Import** accepts KZones JSON arrays and custom layout JSON
+  (rectangular grids and canvases) up to 1 MiB. An optional local copy named
+  `templates.json` in the data directory supplies read-only starting layouts.
+- **Export** shares the selected layout. The default includes the layout name,
+  gap and geometry. Check the name before sharing. Extra metadata can include
+  application identifiers.
+
+Run `./release.sh` with GNU tar to create a source-only archive in `dist/`.
+The script selects the Rust sources, build metadata, desktop assets, public
+documentation and license. Use a fresh repository from the extracted archive
+when distributing a clean source snapshot. Keep local history, desktop
+settings, personal layouts and backups private.
+
+## License and credits
+
+Original Tily_VLE code is [MIT licensed](LICENSE). Thanks to the Magnetile
+team behind the original Visual Layout Editor and to the KZones contributors.
+See [NOTICE.md](NOTICE.md) and **About** for credits and license boundaries.
