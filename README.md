@@ -10,6 +10,12 @@ system light or dark palette while the app runs.
 
 ## Downloads
 
+**[Tily_VLE 1.1.1](https://github.com/WaveboSF/Tily_VLE/releases/tag/v1.1.1) · Updated 14 December 2026**
+
+All four downloads keep the same version number. Download the matching
+checksum file again when you update. The current builds include adjustable
+full-screen transparency, right-click undo and a shared **Apply layout…** view.
+
 | Platform | Download | Getting started |
 | --- | --- | --- |
 | Linux x86-64 · KDE Plasma | [**Graphical installer (.run)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run) | In Dolphin, open **Properties → Permissions**, allow execution, then double-click the file and choose **Install** or **Update**. |
@@ -19,19 +25,64 @@ system light or dark palette while the app runs.
 
 [SHA-256 for the Linux installer](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run.sha256) · [SHA256SUMS for the three archives](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
 
+## Apply a layout
+
+Select a layout and choose **Apply layout…**. Review it in the main window.
+**Cancel** returns to the layout list. **OK** applies the layout and closes
+Tily_VLE on success. If something needs attention, the app stays open.
+
+> [!IMPORTANT]
+> **Zone Overlay and Zone Selector are available only on Linux with KDE Plasma and KZones.**
+> On Windows 11 and macOS, Tily_VLE moves the windows you select once.
+
+| Platform | While dragging a window | After you press **OK** |
+| --- | --- | --- |
+| Linux · KDE Plasma | KZones can show targets immediately, at the top edge, or both. | KZones uses the chosen layout. Drag each window to its target. |
+| Windows 11 | Windows Snap can show its own layouts at the top edge. | Tily_VLE places the selected windows in their numbered positions. |
+| macOS | macOS controls edge tiling. | Tily_VLE places the selected windows with your Accessibility permission. |
+
 ### First use on KDE Plasma
 
 You can design, save and export layouts without KZones. To apply a layout
 directly, you need the separate [KZones KWin script](https://github.com/gerritdevriese/kzones#installation).
 
-1. Choose a layout in Tily_VLE and click **Set up KZones…** if prompted.
+1. Choose a layout in Tily_VLE and click **Apply layout…**.
 2. If KZones is missing or disabled, click **Open KWin Scripts**. Use **Get New…** to install KZones if needed. Enable it, click **Apply**, then return to Tily_VLE and click **Check again**.
-3. If KZones has no saved configuration, confirm **Set up KZones**. Tily_VLE saves the selected layout and reloads KZones. With an existing configuration, use **Apply to KZones**.
+3. Review the preview and click **OK**. Tily_VLE saves the layout and reloads KZones.
 
-If an earlier Linux build says “KZones configuration unavailable”, download
-the current 1.1.1 installer and choose **Update**.
+### Why do the drop targets appear only at the top?
+
+Two computers can use the same layout and show different targets. Open
+**System Settings → Window Management → KWin Scripts → KZones**.
+In KZones 0.9.2 you can enable either or both of these options.
+
+- **Show zones as soon as you drag.** Turn on **Enable Zone Overlay**. Under
+  **Show overlay when**, select **I start moving a window**. Drag a window
+  by its title bar and release it over the highlighted zone.
+- **Choose a zone at the top edge.** Turn on **Enable Zone Selector**.
+  Drag a window to the top of the screen and choose a field in a thumbnail.
+
+```text
+       Zone Overlay                     Zone Selector
+  ┌───────────────┬────────┐     ┌──────┬──────┬───┬──────┐
+  │               │        │     │      │      │2 ◀│      │
+  │               │   2 ◀  │     │      │  1   ├───┤      │
+  │       1       ├────────┤     │      │      │ 3 │      │
+  │               │        │     │      └──────┴───┘      │
+  │               │   3    │     │                        │
+  └───────────────┴────────┘     └────────────────────────┘
+```
+
+Click **Apply** in KDE. Tily_VLE leaves these preferences unchanged.
 
 ### Windows and macOS
+
+Use **Apply layout…** to assign open, resizable windows to numbered positions.
+**Auto-assign** fills positions in list order. Review the choices before pressing **OK**.
+
+On macOS, choose **Allow window control…** and enable Tily_VLE in
+**Privacy & Security → Accessibility**. macOS may ask again after an update.
+You can edit layouts without granting access to other windows.
 
 The Windows executable is unsigned and needs the Visual C++ v14 x64 runtime
 (`VCRUNTIME140.dll`). The Mac app is ad hoc signed, without a Developer ID
@@ -39,16 +90,12 @@ signature or notarization. Windows or macOS may warn or block startup.
 Keep your system protections enabled. Checksums verify that the downloaded
 bytes match the release.
 
-On macOS, only arranging other apps' windows requires Accessibility permission.
-You can edit layouts without it. On Windows and macOS, use **Arrange windows**
-to assign open windows to positions and **Restore positions** to undo the move
-before closing the dialog.
-
 Saved layouts persist across restarts. On Linux, an applied KZones layout
 also stays in its configuration. Tily_VLE does not register for automatic
 startup, reopen applications or reapply window assignments at login.
 
-The public source tree and build instructions cover Linux. The Windows and
+The public source tree and tag archives cover an earlier Linux build.
+Use the downloads above for the features described here. The Windows and
 macOS editions are distributed as binaries only. Tily_VLE is independent of
 the operating system vendors.
 
@@ -104,6 +151,9 @@ cd Tily_VLE-1.1.1-linux-x86_64
 ```
 
 ## Build from source on Linux
+
+This builds the earlier Linux editor in this repository. For the updated
+full-screen controls and **Apply layout…** view, use the [current downloads](#downloads).
 
 Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual
 Wayland or X11 and OpenGL runtime libraries. A desktop portal provides native
@@ -164,7 +214,11 @@ move the app to it before entering full screen.
 - **Free placement** allows overlapping windows. Add a 1920 × 1080 placeholder,
   draw one, or move and resize the selected one by its handles. Set X, Y, width
   and height directly. Switch between screen pixels and Plasma logical pixels.
-- **F11** toggles full screen. **F2** hides or reveals the tool window.
+- **F11** toggles full screen. Adjust **Transparency** from 0% to 95% to
+  line up zones with the windows behind the editor. Each new edit starts at
+  80% in full screen. The windowed preview stays opaque.
+- **F2** hides or shows the tools and, in full screen, the zone labels.
+- **Right-click** on the canvas to undo the last edit in either mode.
   **Ctrl+arrow** moves a selected window or divider by one logical pixel.
   **Shift** resizes a free window with the arrow keys. **Ctrl+Z** undoes a
   geometry change, **Ctrl+Shift+Z** redoes it and **Ctrl+S** saves locally.
@@ -177,13 +231,13 @@ frame. At 125% scaling, some physical coordinates fall between logical pixels.
 ## Apply to KDE Plasma
 
 Tily_VLE checks whether [KZones](https://github.com/gerritdevriese/kzones)
-is running and has a saved layout. **Set up KZones…** can open the KWin
+is running and has a saved layout. **Apply layout…** can open the KWin
 Scripts panel for installation or activation. Return and click **Check again**.
 When KZones is using its built-in defaults, confirm the selected layout to
 save the first configuration. Existing unreadable settings are left untouched.
 Direct transfer uses `kreadconfig6`, `kwriteconfig6`, `busctl` and GNU `timeout`.
 
-**Apply to KZones** promotes an existing layout or replaces the first layout
+Confirming with **OK** promotes an existing layout or replaces the first layout
 with the selected design. Other layouts are retained. The change applies to
 the KZones configuration for the whole session. The app backs up any existing list,
 updates `[Script-kzones] layoutsJson` in `kwinrc`, reloads KZones and verifies
