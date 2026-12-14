@@ -153,8 +153,7 @@ cd Tily_VLE-1.1.1-linux-x86_64
 
 Use the [main branch](https://github.com/WaveboSF/Tily_VLE/tree/main) or
 [download its source ZIP](https://github.com/WaveboSF/Tily_VLE/archive/refs/heads/main.zip)
-for the updated 1.1.1 editor. GitHub’s automatic source archives on the
-v1.1.1 release page still point to the original tag.
+for the updated 1.1.1 editor.
 
 Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual
 Wayland or X11 and OpenGL runtime libraries. A desktop portal provides native
