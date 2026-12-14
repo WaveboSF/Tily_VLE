@@ -12,11 +12,26 @@ system light or dark palette while the app runs.
 
 | Platform | Download | Getting started |
 | --- | --- | --- |
-| Linux x86-64 | [TAR.GZ](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-x86_64.tar.gz) | Extract and run `./tily-vle`. KZones is a separate install for KDE Plasma. |
+| Linux x86-64 · KDE Plasma | [**Graphical installer (.run)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run) | In Dolphin, open **Properties → Permissions**, allow execution, then double-click the file and choose **Install** or **Update**. |
+| Linux x86-64 · Portable | [TAR.GZ](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-x86_64.tar.gz) | Extract and run `./tily-vle`. |
 | Windows 11 x64 | [ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Windows11-x64.zip) | Extract the ZIP and open `tily-vle.exe`. No Tily_VLE installer is required. |
 | macOS, Apple silicon and Intel | [Universal ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal.zip) | Extract the ZIP and move `Tily_VLE.app` to Applications. |
 
-[SHA256SUMS for all three downloads](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+[SHA-256 for the Linux installer](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run.sha256) · [SHA256SUMS for the three archives](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+
+### First use on KDE Plasma
+
+You can design, save and export layouts without KZones. To apply a layout
+directly, you need the separate [KZones KWin script](https://github.com/gerritdevriese/kzones#installation).
+
+1. Choose a layout in Tily_VLE and click **Set up KZones…** if prompted.
+2. If KZones is missing or disabled, click **Open KWin Scripts**. Use **Get New…** to install KZones if needed. Enable it, click **Apply**, then return to Tily_VLE and click **Check again**.
+3. If KZones has no saved configuration, confirm **Set up KZones**. Tily_VLE saves the selected layout and reloads KZones. With an existing configuration, use **Apply to KZones**.
+
+If an earlier Linux build says “KZones configuration unavailable”, download
+the current 1.1.1 installer and choose **Update**.
+
+### Windows and macOS
 
 The Windows executable is unsigned and needs the Visual C++ v14 x64 runtime
 (`VCRUNTIME140.dll`). The Mac app is ad hoc signed, without a Developer ID
@@ -39,10 +54,18 @@ the operating system vendors.
 
 ## Check your download
 
-Save the package and `SHA256SUMS` in the same folder. Run the command for
-your system from that folder. Stop if the checksum differs.
+Save the package and the corresponding checksum file in the same folder.
+Run the matching command from that folder. Stop if the checksum differs.
 
-**Linux**
+**Linux installer** (`.run` and `.run.sha256`)
+
+```sh
+sha256sum --check Tily_VLE-1.1.1-Setup-amd64.run.sha256
+```
+
+For the three archives, download `SHA256SUMS`.
+
+**Linux archive**
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
@@ -67,6 +90,13 @@ grep -F '  Tily_VLE-1.1.1-macOS-universal.zip' SHA256SUMS | shasum -a 256 -c -
 The Linux binary targets glibc 2.31 or newer and requires a graphical
 session with Wayland or X11 and OpenGL.
 
+The graphical installer runs offline under your account. It checks the bundled
+archive, installs the editor in `~/.local/bin` and adds an application menu
+entry. The desktop shortcut is optional. Updating preserves your layouts and
+KZones settings. Setup uses GNU tar, gzip and sha256sum.
+
+To run the portable archive instead, use the following commands.
+
 ```sh
 tar -xzf Tily_VLE-1.1.1-linux-x86_64.tar.gz
 cd Tily_VLE-1.1.1-linux-x86_64
@@ -85,7 +115,22 @@ cargo build --release --locked
 ./target/release/tily-vle
 ```
 
-## Install on Linux for your user account
+### Build the optional installer
+
+Place the verified Linux TAR.GZ and the matching `SHA256SUMS` from the
+release in `releases/1.1.1/`. The installer embeds that archive. With the
+locked dependencies cached locally, run the following commands on Linux x86-64.
+
+```sh
+tools/build-linux-run.sh --test
+tools/build-linux-run.sh
+```
+
+The installer and its separate checksum appear beside the archive.
+For a glibc 2.31 target use `tools/build-linux-run.sh --zig` with Zig and
+cargo-zigbuild installed.
+
+## Manual installation on Linux
 
 Include `$HOME/.local/bin` in the desktop session's PATH. From the extracted
 Linux package, run the following commands. For a source build, replace
@@ -131,13 +176,16 @@ frame. At 125% scaling, some physical coordinates fall between logical pixels.
 
 ## Apply to KDE Plasma
 
-Install and enable [KZones](https://github.com/gerritdevriese/kzones)
-separately. Save a layout in its configuration at least once. Direct transfer
-uses `kreadconfig6`, `kwriteconfig6`, `busctl` and GNU `timeout` in your session.
+Tily_VLE checks whether [KZones](https://github.com/gerritdevriese/kzones)
+is running and has a saved layout. **Set up KZones…** can open the KWin
+Scripts panel for installation or activation. Return and click **Check again**.
+When KZones is using its built-in defaults, confirm the selected layout to
+save the first configuration. Existing unreadable settings are left untouched.
+Direct transfer uses `kreadconfig6`, `kwriteconfig6`, `busctl` and GNU `timeout`.
 
 **Apply to KZones** promotes an existing layout or replaces the first layout
 with the selected design. Other layouts are retained. The change applies to
-the KZones configuration for the whole session. The app backs up the old list,
+the KZones configuration for the whole session. The app backs up any existing list,
 updates `[Script-kzones] layoutsJson` in `kwinrc`, reloads KZones and verifies
 the saved values. It aborts on conflicting edits and attempts to restore the
 previous settings if the reload fails. Use the KZones selector while moving a

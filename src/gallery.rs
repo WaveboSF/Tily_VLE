@@ -109,11 +109,15 @@ impl App {
             self.displays = screens;
             self.choose_monitor(0);
         }
-        let live = plasma::read()?;
+        self.check_kzones();
         let saved = plasma::library()?;
-        self.live = live;
+
         self.saved = saved;
-        self.selected = Source::Live(0);
+        self.selected = if self.live.is_empty() {
+            Source::Preset(2)
+        } else {
+            Source::Live(0)
+        };
         self.status.clear();
         Ok(())
     }
@@ -227,17 +231,26 @@ impl App {
             self.edit();
             self.editor.as_mut().unwrap().full = false;
         }
-        if t.button(
-            ui,
-            at(end - 216., fy, 216., 40.),
-            tr("Apply to KZones", "In KZones übernehmen"),
-            true,
-        )
-        .on_hover_text(tr(
-            "Replace the first layout and reload KZones. A backup is saved first.",
-            "Ersetzt das erste Layout und lädt KZones neu. Vorher wird eine Sicherung erstellt.",
-        ))
-        .clicked()
+        let (action, help) = if self.setup.is_some() {
+            (
+                tr("Set up KZones…", "KZones einrichten…"),
+                tr(
+                    "Check KZones and set up your first layout.",
+                    "KZones prüfen und das erste Layout einrichten.",
+                ),
+            )
+        } else {
+            (
+                tr("Apply to KZones", "In KZones übernehmen"),
+                tr(
+                    "Replace the first layout and reload KZones. A backup is saved first.",
+                    "Ersetzt das erste Layout und lädt KZones neu. Vorher wird eine Sicherung erstellt.",
+                ),
+            )
+        };
+        if t.button(ui, at(end - 216., fy, 216., 40.), action, true)
+            .on_hover_text(help)
+            .clicked()
         {
             self.apply(ui.ctx())?;
         }
@@ -613,6 +626,7 @@ impl App {
                 });
                 close = ui.button(tr("Close", "Schließen")).clicked();
             }
+            Dialog::KZones => return self.setup_dialog(ui),
             Dialog::Error(e) => {
                 ui.heading(tr(
                     "Could not complete the operation",

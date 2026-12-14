@@ -199,13 +199,14 @@ const CONFIG: [&str; 6] = [
 ];
 
 pub fn read() -> Result<Vec<Layout>, String> {
-    let raw = run("kreadconfig6", &CONFIG)?;
-    if raw.is_empty() {
-        return Err(tr(
-            "No KZones configuration found",
-            "Keine KZones-Konfiguration gefunden",
-        )
-        .into());
+    let mut args = CONFIG.to_vec();
+    args.extend(["--default", "__tily_missing__"]);
+    let raw = run("kreadconfig6", &args)?;
+    if raw == "__tily_missing__" {
+        args[7] = "__tily_absent__";
+        if run("kreadconfig6", &args)? == "__tily_absent__" {
+            return Ok(Vec::new());
+        }
     }
     decode(raw.as_bytes(), false)
 }
@@ -223,6 +224,10 @@ trait Backend {
     fn read(&self) -> Result<Vec<Layout>, String>;
     fn write(&self, data: &[Layout]) -> Result<(), String>;
     fn restart(&self) -> Result<(), String>;
+}
+
+pub fn running() -> Result<bool, String> {
+    KWin.loaded()
 }
 
 struct KWin;
@@ -249,6 +254,11 @@ impl Backend for KWin {
         read()
     }
     fn write(&self, data: &[Layout]) -> Result<(), String> {
+        if data.is_empty() {
+            let mut args = CONFIG.to_vec();
+            args.push("--delete");
+            return run("kwriteconfig6", &args).map(|_| ());
+        }
         let raw = serde_json::to_string(data).map_err(|e| e.to_string())?;
         if raw.len() > 120_000 {
             return Err(tr("Layout too large", "Layout zu groß").into());
@@ -295,14 +305,19 @@ fn transfer(
     if old != expected {
         return Err(conflict());
     }
-    let mut backup = tempfile::Builder::new()
-        .prefix("before-")
-        .suffix(".json")
-        .tempfile_in(dir)
-        .map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut backup, &old).map_err(|e| e.to_string())?;
-    backup.as_file().sync_all().map_err(|e| e.to_string())?;
-    let (_, path) = backup.keep().map_err(|e| e.to_string())?;
+    let backup_path = if old.is_empty() {
+        None
+    } else {
+        let mut backup = tempfile::Builder::new()
+            .prefix("before-")
+            .suffix(".json")
+            .tempfile_in(dir)
+            .map_err(|e| e.to_string())?;
+        serde_json::to_writer_pretty(&mut backup, &old).map_err(|e| e.to_string())?;
+        backup.as_file().sync_all().map_err(|e| e.to_string())?;
+        let (_, path) = backup.keep().map_err(|e| e.to_string())?;
+        Some(path)
+    };
     if api.read()? != old {
         return Err(conflict());
     }
@@ -343,12 +358,20 @@ fn transfer(
                     "Vorheriges Layout wiederhergestellt."
                 )
             )),
-            Err(why) => Err(format!(
-                "{error} · {} {why} · {} {}",
-                tr("Rollback failed.", "Rücknahme fehlgeschlagen."),
-                tr("Backup", "Sicherung"),
-                path.display()
-            )),
+            Err(why) => {
+                let mut message = format!(
+                    "{error} · {} {why}",
+                    tr("Rollback failed.", "Rücknahme fehlgeschlagen.")
+                );
+                if let Some(path) = backup_path {
+                    message.push_str(&format!(
+                        " · {} {}",
+                        tr("Backup", "Sicherung"),
+                        path.display()
+                    ));
+                }
+                Err(message)
+            }
         };
     }
     Ok(())
@@ -359,6 +382,9 @@ pub fn apply(expected: &[Layout], next: &[Layout]) -> Result<(), String> {
 }
 
 pub fn activate(live: &[Layout], chosen: &Layout) -> Vec<Layout> {
+    if live.is_empty() {
+        return vec![chosen.clone()];
+    }
     let mut next = live.to_vec();
     if let Some(i) = next.iter().position(|l| l == chosen) {
         let selected = next.remove(i);
@@ -459,6 +485,36 @@ mod tests {
         api.loaded = false;
         assert!(transfer(&api, d.path(), &templates(3), &templates(5)).is_err());
         assert_eq!(api.writes.get(), 0);
+    }
+
+    #[test]
+    fn first_layout_is_verified_and_never_overwrites_a_new_config() {
+        let api = Mock::new();
+        let d = tempfile::tempdir().unwrap();
+        let next = activate(&[], &templates(4)[2]);
+        assert_eq!(next.len(), 1);
+        assert!(transfer(&api, d.path(), &[], &next).is_err());
+        assert_eq!(api.writes.get(), 0);
+        api.data.borrow_mut().clear();
+        transfer(&api, d.path(), &[], &next).unwrap();
+        assert_eq!(api.read().unwrap(), next);
+        assert!(
+            !fs::read_dir(d.path())
+                .unwrap()
+                .flatten()
+                .any(|entry| entry.path().extension().is_some_and(|s| s == "json"))
+        );
+    }
+
+    #[test]
+    fn failed_first_reload_restores_missing_key() {
+        let api = Mock::new();
+        let d = tempfile::tempdir().unwrap();
+        api.data.borrow_mut().clear();
+        api.fail.set(true);
+        assert!(transfer(&api, d.path(), &[], &templates(3)).is_err());
+        assert!(api.read().unwrap().is_empty());
+        assert_eq!(api.writes.get(), 2);
     }
 
     #[test]

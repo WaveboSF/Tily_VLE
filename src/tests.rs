@@ -344,7 +344,7 @@ fn double_studio_has_no_unused_strip() {
 
 #[test]
 fn language_follows_the_system_preferences() {
-    use crate::prefers_german;
+    use crate::language::prefers_german;
     assert!(prefers_german(["de_AT.UTF-8:en", "en_US"]));
     assert!(prefers_german(["", "C.UTF-8", "de_DE.UTF-8"]));
     assert!(prefers_german(["fr:de-CH:en"]));

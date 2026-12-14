@@ -1,6 +1,8 @@
 mod designs;
 mod editor;
 mod gallery;
+mod kzones;
+mod language;
 mod look;
 mod model;
 mod plasma;
@@ -9,67 +11,13 @@ mod tests;
 
 use editor::{Action, Editor};
 use eframe::egui::{self, Context, ViewportCommand};
+use language::{german, tr};
 use model::Layout;
 use plasma::Display;
 use std::{
-    sync::{
-        OnceLock,
-        mpsc::{self, Receiver},
-    },
+    sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
 };
-
-fn prefers_german<'a>(locales: impl IntoIterator<Item = &'a str>) -> bool {
-    for value in locales {
-        for locale in value.split(':') {
-            let code = locale
-                .trim()
-                .split(['_', '-', '.', '@'])
-                .next()
-                .unwrap_or_default();
-            if code.eq_ignore_ascii_case("de") {
-                return true;
-            }
-            if code.eq_ignore_ascii_case("en") {
-                return false;
-            }
-            if !code.is_empty() && code != "C" && code != "POSIX" && !value.contains(':') {
-                return false;
-            }
-        }
-        if value.contains(':') {
-            return false;
-        }
-    }
-    false
-}
-
-fn german() -> bool {
-    static GERMAN: OnceLock<bool> = OnceLock::new();
-    *GERMAN.get_or_init(|| {
-        let locale =
-            std::fs::read_to_string(look::config().join("plasma-localerc")).unwrap_or_default();
-        let setting = |key| {
-            locale
-                .lines()
-                .find_map(|line| line.strip_prefix(key))
-                .unwrap_or("")
-        };
-        let env = |key| std::env::var(key).unwrap_or_default();
-        prefers_german([
-            env("LANGUAGE").as_str(),
-            env("LC_ALL").as_str(),
-            env("LC_MESSAGES").as_str(),
-            setting("LANGUAGE="),
-            env("LANG").as_str(),
-            setting("LANG="),
-        ])
-    })
-}
-
-fn tr(en: &'static str, de: &'static str) -> &'static str {
-    if german() { de } else { en }
-}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Source {
@@ -80,6 +28,7 @@ enum Source {
     Design(usize),
 }
 enum Dialog {
+    KZones,
     About,
     Export(model::Format, bool),
     Create(String, bool),
@@ -97,6 +46,7 @@ struct App {
     displays: Vec<Display>,
     monitor: usize,
     live: Vec<Layout>,
+    setup: Option<kzones::Setup>,
     saved: Vec<Layout>,
     imported: Vec<Layout>,
     presets: Vec<Layout>,
@@ -139,10 +89,7 @@ impl App {
         theme.setup(ctx);
         let displays = plasma::displays();
         let mut status = String::new();
-        let live = plasma::read().unwrap_or_else(|e| {
-            status = e;
-            vec![]
-        });
+        let (live, setup) = kzones::inspect();
         let saved = plasma::library().unwrap_or_else(|e| {
             status = e;
             vec![]
@@ -180,6 +127,7 @@ impl App {
             displays,
             monitor: 0,
             live,
+            setup,
             saved,
             imported,
             presets: vec![],
@@ -249,18 +197,31 @@ impl App {
         if self.transfer.is_some() {
             return Ok(());
         }
+        if self.setup.is_some() {
+            self.check_kzones();
+            if self.setup.is_some() {
+                self.dialog = Some(Dialog::KZones);
+                return Ok(());
+            }
+            self.status = tr(
+                "KZones is ready. Apply your layout.",
+                "KZones ist bereit. Jetzt das Layout übernehmen.",
+            )
+            .into();
+            return Ok(());
+        }
+        self.start_transfer(ctx)
+    }
+
+    fn start_transfer(&mut self, ctx: &Context) -> Result<(), String> {
+        if self.transfer.is_some() {
+            return Ok(());
+        }
         let plan = self.plan(self.selected);
         if !plan.fits(self.displays[self.monitor].screen) {
             return Err(tr(
                 "Check zone size and spacing.",
                 "Fenstergröße und Abstand prüfen.",
-            )
-            .into());
-        }
-        if self.live.is_empty() {
-            return Err(tr(
-                "KZones configuration unavailable. Enable KZones and reload.",
-                "Keine KZones-Konfiguration verfügbar. KZones aktivieren und neu laden.",
             )
             .into());
         }
@@ -284,6 +245,7 @@ impl App {
         match t.job.try_recv() {
             Ok(Ok(())) => {
                 self.live = t.next;
+                self.setup = None;
                 self.selected = Source::Live(0);
                 self.status = tr(
                     "Saved to Plasma and reloaded KZones.",
@@ -291,7 +253,10 @@ impl App {
                 )
                 .into();
             }
-            Ok(Err(e)) => self.dialog = Some(Dialog::Error(e)),
+            Ok(Err(e)) => {
+                self.check_kzones();
+                self.dialog = Some(Dialog::Error(e));
+            }
             Err(mpsc::TryRecvError::Disconnected) => {
                 self.dialog = Some(Dialog::Error(
                     tr(
