@@ -9,7 +9,7 @@ root="$stage/Tily_VLE"
 mkdir -p "$root/src" "$root/docs" "$root/icons" "$root/tools"
 test ! -L docs && test ! -L icons || exit 1
 for file in docs/four-corners.png .gitattributes Cargo.toml Cargo.lock README.md NOTICE.md LICENSE icons/tily-vle-256.png icons/tily-vle-512.png tily-vle.desktop \
-    tools/linux-setup.rs src/main.rs src/kzones.rs src/language.rs src/designs.rs src/editor.rs src/gallery.rs src/look.rs src/model.rs src/plasma.rs src/tests.rs
+    tools/linux-setup.rs src/main.rs src/storage.rs src/kzones.rs src/language.rs src/designs.rs src/editor.rs src/gallery.rs src/look.rs src/model.rs src/plasma.rs src/tests.rs
 do
     test -f "$file" && test ! -L "$file" || exit 1
     install -m644 "$file" "$root/$file"

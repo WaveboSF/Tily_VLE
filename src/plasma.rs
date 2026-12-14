@@ -1,27 +1,10 @@
+use crate::storage::{Display, conflict, lock};
 use crate::{
     model::{Layout, Screen, decode},
     tr,
 };
 use serde::Deserialize;
-use std::{
-    env,
-    fs::{self, File},
-    io::Write,
-    path::{Path, PathBuf},
-    process::Command,
-    thread,
-    time::Duration,
-};
-use tempfile::NamedTempFile;
-
-#[derive(Clone, Debug)]
-pub struct Display {
-    pub name: String,
-    pub screen: Screen,
-    pub resolution: Screen,
-    pub scale: f64,
-    pub dpi: Option<f64>,
-}
+use std::{path::Path, process::Command, thread, time::Duration};
 
 #[derive(Deserialize)]
 struct Outputs {
@@ -30,7 +13,10 @@ struct Outputs {
 #[derive(Deserialize)]
 struct Output {
     name: String,
-    enabled: bool,
+    enabled: Option<bool>,
+    connected: Option<bool>,
+    #[serde(rename = "currentModeId")]
+    current_mode: Option<String>,
     size: Option<Size>,
     scale: f64,
     rotation: u32,
@@ -46,7 +32,12 @@ struct Size {
 fn monitors(s: &str) -> Result<Vec<Display>, String> {
     let data: Outputs = serde_json::from_str(s).map_err(|e| e.to_string())?;
     let mut list = vec![];
-    for o in data.outputs.into_iter().filter(|o| o.enabled) {
+    for o in data.outputs {
+        if !o.enabled.unwrap_or_else(|| {
+            o.connected == Some(true) && o.current_mode.as_ref().is_some_and(|id| !id.is_empty())
+        }) {
+            continue;
+        }
         let Some(size) = o.size else { continue };
         if size.width <= 0. || size.height <= 0. || o.scale <= 0. {
             continue;
@@ -102,78 +93,6 @@ fn run(name: &str, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().into())
 }
 
-pub fn state() -> PathBuf {
-    env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env::var_os("HOME").expect("Missing HOME")).join(".local/share")
-        })
-        .join("tily-vle")
-}
-
-pub fn import(path: &Path) -> Result<Vec<Layout>, String> {
-    let meta = fs::metadata(path).map_err(|e| e.to_string())?;
-    if !meta.is_file() {
-        return Err(tr("Select a regular file", "Bitte eine reguläre Datei wählen").into());
-    }
-    if meta.len() > 1024 * 1024 {
-        return Err(tr("File exceeds 1 MiB", "Datei ist größer als 1 MiB").into());
-    }
-    decode(&fs::read(path).map_err(|e| e.to_string())?, true)
-}
-
-fn save_file(path: &Path, layouts: &[Layout]) -> std::io::Result<()> {
-    let mut tmp = NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
-    serde_json::to_writer_pretty(&mut tmp, layouts)?;
-    writeln!(tmp)?;
-    tmp.as_file().sync_all()?;
-    tmp.persist(path)?;
-    Ok(())
-}
-
-pub fn export(path: &Path, layouts: &[Layout]) -> Result<(), String> {
-    save_file(path, layouts).map_err(|e| e.to_string())
-}
-
-pub fn library() -> Result<Vec<Layout>, String> {
-    let file = state().join("layouts.json");
-    match fs::read(file) {
-        Ok(b) if b == b"[]\n" => Ok(vec![]),
-        Ok(b) => decode(&b, false),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
-fn lock(dir: &Path) -> Result<File, String> {
-    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let file = File::options()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(dir.join("write.lock"))
-        .map_err(|e| e.to_string())?;
-    file.try_lock().map_err(|e| e.to_string())?;
-    Ok(file)
-}
-
-pub fn store(saved: &mut Vec<Layout>, next: Vec<Layout>) -> Result<(), String> {
-    let _lock = lock(&state())?;
-    if library()? != *saved {
-        return Err(conflict());
-    }
-    if next.len() > 256 || !next.iter().all(Layout::valid) {
-        return Err(tr(
-            "Check layout names and library size.",
-            "Layoutnamen und Anzahl der Layouts prüfen.",
-        )
-        .into());
-    }
-    export(&state().join("layouts.json"), &next)?;
-    *saved = next;
-    Ok(())
-}
-
 fn bus(method: &str) -> Result<String, String> {
     let mut args = vec![
         "--user",
@@ -209,14 +128,6 @@ pub fn read() -> Result<Vec<Layout>, String> {
         }
     }
     decode(raw.as_bytes(), false)
-}
-
-fn conflict() -> String {
-    tr(
-        "Layouts changed elsewhere. Reopen the editor.",
-        "Layouts wurden anderswo geändert. Bitte den Editor neu öffnen.",
-    )
-    .into()
 }
 
 trait Backend {
@@ -378,7 +289,12 @@ fn transfer(
 }
 
 pub fn apply(expected: &[Layout], next: &[Layout]) -> Result<(), String> {
-    transfer(&KWin, &state().join("backups"), expected, next)
+    transfer(
+        &KWin,
+        &crate::storage::state().join("backups"),
+        expected,
+        next,
+    )
 }
 
 pub fn activate(live: &[Layout], chosen: &Layout) -> Vec<Layout> {
@@ -399,7 +315,9 @@ pub fn activate(live: &[Layout], chosen: &Layout) -> Vec<Layout> {
 mod tests {
     use super::*;
     use crate::model::templates;
+    use crate::storage::import;
     use std::cell::{Cell, RefCell};
+    use std::fs;
 
     struct Mock {
         data: RefCell<Vec<Layout>>,
@@ -446,6 +364,18 @@ mod tests {
         let d = monitors(json).unwrap().remove(0);
         assert_eq!(d.screen, Screen { w: 2560., h: 1440. });
         assert_eq!(d.dpi.unwrap().round(), 127.);
+    }
+
+    #[test]
+    fn connected_monitor_with_current_mode_when_enabled_is_missing() {
+        let json = r#"{"outputs":[
+          {"name":"display","connected":true,"currentModeId":"1","priority":0,"rotation":1,"scale":1,"size":{"width":1440,"height":900}},
+          {"name":"off","connected":true,"rotation":1,"scale":1,"size":{"width":1280,"height":720}},
+          {"name":"disabled","connected":true,"currentModeId":"1","enabled":false,"rotation":1,"scale":1,"size":{"width":1024,"height":768}}
+        ]}"#;
+        let list = monitors(json).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].screen, Screen { w: 1440., h: 900. });
     }
 
     #[test]

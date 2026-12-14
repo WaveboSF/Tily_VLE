@@ -52,8 +52,8 @@ fn settings() -> Result<(), String> {
         })
         .map_err(|_| {
             tr(
-                "Open System Settings → Window Management → KWin Scripts.",
-                "Öffne Systemeinstellungen → Fensterverwaltung → KWin-Skripte.",
+                "Open System Settings › Window Management › KWin Scripts.",
+                "Öffne Systemeinstellungen › Fensterverwaltung › KWin-Skripte.",
             )
             .to_string()
         })?;
@@ -75,38 +75,34 @@ impl App {
         }
     }
 
-    pub fn setup_dialog(&mut self, ui: &mut Ui) -> Result<bool, String> {
-        let Some(state) = &self.setup else {
-            return Ok(true);
-        };
-        ui.heading(tr("Set up KZones", "KZones einrichten"));
-        ui.add_space(8.);
-        let first = *state == Setup::First;
-        match state {
-            Setup::First => {
+    pub fn kzones_options(&mut self, ui: &mut Ui) -> Result<bool, String> {
+        let ready = matches!(self.setup, None | Some(Setup::First));
+        match self.setup.as_ref() {
+            None => {
                 ui.label(tr(
-                    "KZones is running with its defaults. Use this layout as your first saved KZones layout?",
-                    "KZones läuft mit den Standardwerten. Dieses Layout als erstes KZones-Layout speichern?",
-                ));
-                ui.strong(&self.plan(self.selected).name);
-                ui.label(tr(
-                    "Tily_VLE will save the layout and reload KZones.",
-                    "Tily_VLE speichert das Layout und lädt KZones neu.",
+                    "OK backs up the current list, sets the KZones default and quits Tily_VLE. Open windows stay in place.",
+                    "OK sichert die Liste, setzt den KZones-Standard und beendet Tily_VLE. Offene Fenster bleiben an ihrem Platz.",
                 ));
             }
-            Setup::Missing => {
+            Some(Setup::First) => {
+                ui.label(tr(
+                    "OK saves your first layout in KZones, reloads the script and quits Tily_VLE.",
+                    "OK speichert dein erstes Layout in KZones, lädt das Skript neu und beendet Tily_VLE.",
+                ));
+            }
+            Some(Setup::Missing) => {
                 ui.label(tr(
                     "KZones is a separate KWin script. In KWin Scripts, choose Get New…, search for KZones and install it. Enable KZones and click Apply.",
                     "KZones ist ein separates KWin-Skript. Wähle unter KWin-Skripte „Neue holen…“, suche nach KZones und installiere es. Aktiviere KZones und klicke auf „Anwenden“.",
                 ));
             }
-            Setup::Inactive => {
+            Some(Setup::Inactive) => {
                 ui.label(tr(
                     "KZones is installed. Enable it under KWin Scripts and click Apply.",
                     "KZones ist installiert. Aktiviere es unter KWin-Skripte und klicke auf „Anwenden“.",
                 ));
             }
-            Setup::Error(e) => {
+            Some(Setup::Error(e)) => {
                 ui.label(tr(
                     "Could not verify KZones. No settings were changed.",
                     "KZones konnte nicht geprüft werden. Deine Einstellungen bleiben unverändert.",
@@ -114,26 +110,35 @@ impl App {
                 ui.label(e);
             }
         }
-        if !first {
+        if ready {
+            eframe::egui::CollapsingHeader::new(tr("When do zones appear?", "Wann erscheinen die Felder?"))
+                .default_open(ui.available_height() > 225.)
+                .show(ui, |ui| {
+                ui.label(tr(
+                    "In KWin Scripts, open the settings for KZones.",
+                    "Öffne unter KWin-Skripte die Einstellungen für KZones.",
+                ));
+                ui.label(tr(
+                    "To show zones while dragging, turn on “Enable Zone Overlay” and select “I start moving a window” under “Show overlay when”.",
+                    "Für Felder direkt beim Ziehen aktiviere „Enable Zone Overlay“ und wähle unter „Show overlay when“ die Option „I start moving a window“.",
+                ));
+                ui.label(tr(
+                    "“Enable Zone Selector” shows a separate layout picker at the top edge. Both options can be on.",
+                    "„Enable Zone Selector“ zeigt die Layoutauswahl am oberen Rand. Beide Optionen lassen sich kombinieren.",
+                ));
+                if ui.button(tr("Open KWin Scripts", "KWin-Skripte öffnen")).clicked() {
+                    return settings();
+                }
+                Ok::<(), String>(())
+            }).body_returned.transpose()?;
+        } else {
             ui.label(tr(
                 "You can still edit, save and export layouts.",
                 "Bearbeiten, Speichern und Exportieren geht auch ohne KZones.",
             ));
         }
-        ui.add_space(12.);
-        ui.horizontal(|ui| -> Result<bool, String> {
-            if ui.button(tr("Cancel", "Abbrechen")).clicked() {
-                return Ok(true);
-            }
-            if first {
-                if ui
-                    .button(tr("Set up KZones", "KZones einrichten"))
-                    .clicked()
-                {
-                    self.start_transfer(ui.ctx())?;
-                    return Ok(true);
-                }
-            } else {
+        if !ready {
+            ui.horizontal(|ui| -> Result<(), String> {
                 if ui
                     .button(tr("Open KWin Scripts", "KWin-Skripte öffnen"))
                     .clicked()
@@ -142,15 +147,12 @@ impl App {
                 }
                 if ui.button(tr("Check again", "Erneut prüfen")).clicked() {
                     self.check_kzones();
-                    if self.setup.is_none() {
-                        self.status = tr("KZones is ready.", "KZones ist bereit.").into();
-                        return Ok(true);
-                    }
                     ui.ctx().request_repaint();
                 }
-            }
-            Ok(false)
-        })
-        .inner
+                Ok(())
+            })
+            .inner?;
+        }
+        Ok(ready)
     }
 }

@@ -94,10 +94,9 @@ Saved layouts persist across restarts. On Linux, an applied KZones layout
 also stays in its configuration. Tily_VLE does not register for automatic
 startup, reopen applications or reapply window assignments at login.
 
-The public source tree and tag archives cover an earlier Linux build.
-Use the downloads above for the features described here. The Windows and
-macOS editions are distributed as binaries only. Tily_VLE is independent of
-the operating system vendors.
+The [Linux source](#build-from-source-on-linux) is available under the MIT license.
+Windows and macOS editions are distributed as binaries only.
+Tily_VLE is independent of the operating system vendors.
 
 ## Check your download
 
@@ -152,8 +151,10 @@ cd Tily_VLE-1.1.1-linux-x86_64
 
 ## Build from source on Linux
 
-This builds the earlier Linux editor in this repository. For the updated
-full-screen controls and **Apply layout…** view, use the [current downloads](#downloads).
+Use the [main branch](https://github.com/WaveboSF/Tily_VLE/tree/main) or
+[download its source ZIP](https://github.com/WaveboSF/Tily_VLE/archive/refs/heads/main.zip)
+for the updated 1.1.1 editor. GitHub’s automatic source archives on the
+v1.1.1 release page still point to the original tag.
 
 Use Linux with a graphical session, Rust 1.95 or newer, a linker and the usual
 Wayland or X11 and OpenGL runtime libraries. A desktop portal provides native

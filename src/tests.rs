@@ -2,7 +2,7 @@ use crate::{
     editor::{Editor, physical},
     look,
     model::{Format, Layout, Screen, Zone, decode, templates},
-    plasma::{self, Display},
+    storage::{self, Display},
 };
 use eframe::egui::{self, Context, Event, Modifiers, PointerButton, RawInput, pos2};
 use serde_json::json;
@@ -150,8 +150,8 @@ fn exported_files_open_without_precision_loss() {
     let d = tempfile::tempdir().unwrap();
     let file = d.path().join("test.json");
     let layouts = templates(7);
-    plasma::export(&file, &layouts).unwrap();
-    assert_eq!(plasma::import(&file).unwrap(), layouts);
+    storage::export(&file, &layouts).unwrap();
+    assert_eq!(storage::import(&file).unwrap(), layouts);
 }
 
 #[test]
@@ -161,6 +161,16 @@ fn the_grain_is_stable_and_varies_in_both_directions() {
     assert_eq!(a.pixels, b.pixels);
     assert_ne!(&a.pixels[..256], &a.pixels[256..512]);
     assert_ne!(&a.pixels[..1024], &a.pixels[1024..2048]);
+}
+
+fn headless_frame(
+    ctx: &Context,
+    input: RawInput,
+    ui: impl FnMut(&mut egui::Ui),
+) -> egui::FullOutput {
+    let mut frame = ctx.run_ui(input, ui);
+    frame.textures_delta.clear();
+    frame
 }
 
 struct Harness {
@@ -183,7 +193,7 @@ impl Harness {
         h.step(vec![], Modifiers::NONE);
         h
     }
-    fn step(&mut self, events: Vec<Event>, modifiers: Modifiers) {
+    fn step(&mut self, events: Vec<Event>, modifiers: Modifiers) -> egui::FullOutput {
         let input = RawInput {
             screen_rect: Some(look::at(0., 0., 1920., 1080.)),
             events: std::iter::once(Event::ModifiersChanged(modifiers))
@@ -198,22 +208,91 @@ impl Harness {
             dpi: None,
             scale: 1.,
         };
-        let _ = self.ctx.run_ui(input, |ui| {
+        headless_frame(&self.ctx, input, |ui| {
             self.editor.show(ui, &display, self.theme, false);
-        });
+        })
     }
     fn gesture(&mut self, start: [f32; 2], end: [f32; 2], mods: Modifiers) {
+        self.pointer(start, end, mods, PointerButton::Primary);
+    }
+    fn pointer(&mut self, start: [f32; 2], end: [f32; 2], mods: Modifiers, button: PointerButton) {
         let (p, q) = (start.into(), end.into());
         let button = |pos, pressed| Event::PointerButton {
             pos,
             pressed,
-            button: PointerButton::Primary,
+            button,
             modifiers: mods,
         };
         self.step(vec![Event::PointerMoved(p)], mods);
         self.step(vec![button(p, true)], mods);
         self.step(vec![Event::PointerMoved(q)], mods);
         self.step(vec![button(q, false)], mods);
+    }
+}
+
+#[test]
+fn desktop_shows_through_fullscreen_zones_only() {
+    let sample = |frame: egui::FullOutput| {
+        frame.shapes.iter().fold(1_f32, |light, shape| {
+            if let egui::Shape::Rect(rect) = &shape.shape
+                && rect.rect.contains(pos2(300., 600.))
+            {
+                light * (1. - f32::from(rect.fill.a()) / 255.)
+            } else {
+                light
+            }
+        })
+    };
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        for grid in [true, false] {
+            let mut h = Harness::new(grid);
+            h.theme = look::Theme::from_palette("", Some(theme));
+            h.theme.setup(&h.ctx);
+            let layout = h.editor.layout.clone();
+            for full in [true, false, true] {
+                h.editor.full = full;
+                let visible = sample(h.step(vec![], Modifiers::NONE));
+                assert!((visible - if full { 0.8 } else { 0. }).abs() < 0.01);
+                assert_eq!(h.editor.layout, layout);
+            }
+        }
+    }
+}
+
+#[test]
+fn right_click_undo_is_canvas_only_and_preserves_redo() {
+    for full in [true, false] {
+        for grid in [true, false] {
+            let mut h = Harness::new(grid);
+            h.editor.full = full;
+            h.step(vec![], Modifiers::NONE);
+            h.step(vec![], Modifiers::NONE);
+            let original = h.editor.layout.clone();
+            let p = [300., 600.];
+            h.gesture(p, if grid { p } else { [358., 602.] }, Modifiers::NONE);
+            let edited = h.editor.layout.clone();
+            assert_ne!(original, edited);
+            let right =
+                |h: &mut Harness, p| h.pointer(p, p, Modifiers::NONE, PointerButton::Secondary);
+            right(&mut h, [790., 90.]);
+            assert_eq!(h.editor.layout, edited);
+            right(&mut h, p);
+            assert_eq!(h.editor.layout, original);
+            right(&mut h, p);
+            assert_eq!(h.editor.layout, original);
+            let redo = Modifiers::COMMAND | Modifiers::SHIFT;
+            h.step(
+                vec![Event::Key {
+                    key: egui::Key::Z,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: redo,
+                }],
+                redo,
+            );
+            assert_eq!(h.editor.layout, edited);
+        }
     }
 }
 
@@ -373,6 +452,123 @@ fn desktop_palette_and_system_theme_switch_both_ways() {
     }
     assert!(look::Theme::from_palette("", Some(egui::Theme::Dark)).dark);
     assert!(!look::Theme::from_palette("", Some(egui::Theme::Light)).dark);
+}
+
+fn review_fixture() -> (Context, crate::App) {
+    use crate::{App, Source};
+    let display = Display {
+        name: "Display".into(),
+        screen: S,
+        resolution: S,
+        dpi: None,
+        scale: 1.,
+    };
+    let ctx = Context::default();
+    look::fonts(&ctx);
+    let theme = look::Theme::read(&ctx);
+    theme.setup(&ctx);
+    let app = App {
+        theme,
+        displays: vec![display],
+        monitor: 0,
+        live: templates(3),
+        setup: None,
+        saved: vec![],
+        imported: vec![],
+        presets: templates(3),
+        designs: vec![],
+        group: None,
+        count: 3,
+        selected: Source::Preset(2),
+        editor: None,
+        reviewing: false,
+        dialog: None,
+        status: String::new(),
+        transfer: None,
+        updated: std::time::Instant::now(),
+        fullscreen: false,
+        allow_close: false,
+    };
+    (ctx, app)
+}
+
+#[test]
+fn cancel_apply_keeps_the_edited_layout_and_library_unchanged() {
+    let (ctx, mut app) = review_fixture();
+    let before = app.live.clone();
+    app.edit();
+    app.editor.as_mut().unwrap().layout.name = "Draft".into();
+    assert_eq!(app.pending_layout().name, "Draft");
+    assert_ne!(app.plan(app.selected).name, "Draft");
+    {
+        app.apply().unwrap();
+        assert!(app.reviewing && app.dialog.is_none());
+        for escape in [false, false, true] {
+            let mut input = RawInput {
+                screen_rect: Some(look::at(0., 0., 910., 620.)),
+                ..Default::default()
+            };
+            if escape {
+                input.events.push(Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                });
+            }
+            let _ = headless_frame(&ctx, input, |ui| app.update(ui).unwrap());
+        }
+        assert!(!app.reviewing && app.dialog.is_none());
+        assert!(!app.busy() && !app.allow_close);
+    }
+    assert!(app.saved.is_empty());
+    assert_eq!(app.live, before);
+    assert_eq!(app.editor.unwrap().layout.name, "Draft");
+}
+
+#[test]
+fn confirmation_text_is_covered_in_german_and_english() {
+    let ctx = Context::default();
+    look::fonts(&ctx);
+    let _ = headless_frame(&ctx, RawInput::default(), |ui| {
+        ui.fonts_mut(|fonts| {
+            for id in [look::text(17.), look::bold(26.)] {
+                let sample = concat!(
+                    "Layout übernehmen… Abbrechen OK ",
+                    "Apply layout… Cancel ÄÖÜäöüß + 123 × · „“”",
+                );
+                for c in sample.chars() {
+                    assert!(fonts.has_glyph(&id, c), "Missing {c} in {id:?}");
+                }
+            }
+        });
+    });
+}
+
+#[test]
+fn only_a_confirmed_transfer_quits() {
+    for success in [true, false] {
+        let (ctx, mut app) = review_fixture();
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.transfer = Some(rx);
+        let check = |app: &mut crate::App| {
+            let frame = headless_frame(&ctx, RawInput::default(), |ui| app.progress(ui.ctx()));
+            frame.viewport_output[&egui::ViewportId::ROOT]
+                .commands
+                .contains(&egui::ViewportCommand::Close)
+        };
+        assert!(!check(&mut app));
+        assert!(app.busy());
+        if success {
+            tx.send(Ok(())).unwrap();
+        }
+        drop(tx);
+        assert_eq!(check(&mut app), success);
+        assert_eq!(app.allow_close, success);
+        assert_eq!(app.dialog.is_some(), !success);
+        assert!(!app.busy());
+    }
 }
 
 #[test]

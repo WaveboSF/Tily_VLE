@@ -6,6 +6,7 @@ mod language;
 mod look;
 mod model;
 mod plasma;
+mod storage;
 #[cfg(test)]
 mod tests;
 
@@ -13,11 +14,11 @@ use editor::{Action, Editor};
 use eframe::egui::{self, Context, ViewportCommand};
 use language::{german, tr};
 use model::Layout;
-use plasma::Display;
 use std::{
     sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
 };
+use storage::Display;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Source {
@@ -27,18 +28,14 @@ enum Source {
     Preset(usize),
     Design(usize),
 }
+
 enum Dialog {
-    KZones,
     About,
     Export(model::Format, bool),
     Create(String, bool),
     Remove(usize),
     Discard(bool),
     Error(String),
-}
-struct Transfer {
-    job: Receiver<Result<(), String>>,
-    next: Vec<Layout>,
 }
 
 struct App {
@@ -55,9 +52,10 @@ struct App {
     count: usize,
     selected: Source,
     editor: Option<Editor>,
+    reviewing: bool,
     dialog: Option<Dialog>,
     status: String,
-    transfer: Option<Transfer>,
+    transfer: Option<Receiver<Result<(), String>>>,
     updated: Instant,
     fullscreen: bool,
     allow_close: bool,
@@ -90,13 +88,13 @@ impl App {
         let displays = plasma::displays();
         let mut status = String::new();
         let (live, setup) = kzones::inspect();
-        let saved = plasma::library().unwrap_or_else(|e| {
+        let saved = storage::library().unwrap_or_else(|e| {
             status = e;
             vec![]
         });
-        let path = plasma::state().join("templates.json");
+        let path = storage::state().join("templates.json");
         let mut imported = if path.exists() {
-            plasma::import(&path).unwrap_or_else(|e| {
+            storage::import(&path).unwrap_or_else(|e| {
                 status = e;
                 vec![]
             })
@@ -134,6 +132,7 @@ impl App {
             count: 3,
             selected,
             editor: None,
+            reviewing: false,
             dialog: None,
             status,
             transfer: None,
@@ -186,55 +185,64 @@ impl App {
             list.push(plan);
             list.len() - 1
         };
-        plasma::store(&mut self.saved, list)?;
+        storage::store(&mut self.saved, list)?;
         self.selected = Source::Saved(idx);
         self.status = tr("Saved locally.", "Lokal gespeichert.").into();
         self.editor = None;
         Ok(())
     }
 
-    fn apply(&mut self, ctx: &Context) -> Result<(), String> {
-        if self.transfer.is_some() {
+    fn pending_layout(&self) -> &Layout {
+        self.editor
+            .as_ref()
+            .map(|editor| &editor.layout)
+            .unwrap_or_else(|| self.plan(self.selected))
+    }
+
+    fn apply(&mut self) -> Result<(), String> {
+        if self.busy() || self.reviewing {
             return Ok(());
         }
         if self.setup.is_some() {
             self.check_kzones();
-            if self.setup.is_some() {
-                self.dialog = Some(Dialog::KZones);
-                return Ok(());
-            }
-            self.status = tr(
-                "KZones is ready. Apply your layout.",
-                "KZones ist bereit. Jetzt das Layout übernehmen.",
-            )
-            .into();
-            return Ok(());
         }
-        self.start_transfer(ctx)
-    }
-
-    fn start_transfer(&mut self, ctx: &Context) -> Result<(), String> {
-        if self.transfer.is_some() {
-            return Ok(());
-        }
-        let plan = self.plan(self.selected);
-        if !plan.fits(self.displays[self.monitor].screen) {
+        let plan = self.pending_layout();
+        let display = &self.displays[self.monitor];
+        if !plan.fits(display.screen) {
             return Err(tr(
                 "Check zone size and spacing.",
                 "Fenstergröße und Abstand prüfen.",
             )
             .into());
         }
+        self.reviewing = true;
+        Ok(())
+    }
+
+    fn quit(&mut self, ctx: &Context) {
+        self.allow_close = true;
+        ctx.send_viewport_cmd(ViewportCommand::Close);
+    }
+
+    fn busy(&self) -> bool {
+        self.transfer.is_some()
+    }
+
+    fn start_transfer(&mut self, ctx: &Context) -> Result<(), String> {
+        if self.transfer.is_some() {
+            return Ok(());
+        }
+        self.save()?;
+        let plan = self.plan(self.selected);
         let expected = self.live.clone();
-        let next = plasma::activate(&expected, plan);
-        let data = next.clone();
+        let data = plasma::activate(&expected, plan);
         let (tx, job) = mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
             let _ = tx.send(plasma::apply(&expected, &data));
             ctx.request_repaint();
         });
-        self.transfer = Some(Transfer { job, next });
+        self.transfer = Some(job);
         Ok(())
     }
 
@@ -242,17 +250,8 @@ impl App {
         let Some(t) = self.transfer.take() else {
             return;
         };
-        match t.job.try_recv() {
-            Ok(Ok(())) => {
-                self.live = t.next;
-                self.setup = None;
-                self.selected = Source::Live(0);
-                self.status = tr(
-                    "Saved to Plasma and reloaded KZones.",
-                    "In Plasma gespeichert und KZones neu geladen.",
-                )
-                .into();
-            }
+        match t.try_recv() {
+            Ok(Ok(())) => self.quit(ctx),
             Ok(Err(e)) => {
                 self.check_kzones();
                 self.dialog = Some(Dialog::Error(e));
@@ -268,12 +267,7 @@ impl App {
             }
             Err(mpsc::TryRecvError::Empty) => {
                 self.transfer = Some(t);
-                egui::Modal::new(egui::Id::unique("working")).show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(tr("Applying layout…", "Layout wird übernommen…"));
-                    });
-                });
+                ctx.request_repaint_after(Duration::from_millis(100));
             }
         }
     }
@@ -327,14 +321,25 @@ impl App {
             }
         }
         if !self.allow_close && ctx.input(|i| i.viewport().close_requested()) {
-            if self.transfer.is_some() {
+            if self.busy() {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             } else if self.editor.as_ref().is_some_and(|e| e.layout != e.original) {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
                 self.dialog = Some(Dialog::Discard(true));
             }
         }
-        if let Some(editor) = self.editor.as_mut() {
+        if self.busy() {
+            self.progress(&ctx);
+            if !self.busy() {
+                self.reviewing = false;
+            }
+        }
+        if self.allow_close {
+            return Ok(());
+        }
+        if self.reviewing {
+            self.review_layout(ui)?;
+        } else if let Some(editor) = self.editor.as_mut() {
             match editor.show(
                 ui,
                 &self.displays[self.monitor],
@@ -347,22 +352,15 @@ impl App {
                 }
                 Action::Cancel => self.editor = None,
                 Action::Save => self.save()?,
-                Action::Apply => {
-                    self.save()?;
-                    self.apply(&ctx)?;
-                }
+                Action::Apply => self.apply()?,
             }
         } else {
             self.gallery(ui)?;
         }
-        self.popup(&ctx)?;
-        self.progress(&ctx);
-        let full = self.editor.as_ref().is_some_and(|e| e.full);
-        if self.fullscreen != full {
-            self.fullscreen = full;
-            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(full));
+        if self.allow_close {
+            return Ok(());
         }
-        Ok(())
+        self.popup(&ctx)
     }
 }
 
@@ -372,8 +370,15 @@ impl eframe::App for App {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         if let Err(e) = self.update(ui) {
+            self.reviewing = false;
             self.dialog = Some(Dialog::Error(e));
             ui.ctx().request_repaint();
+        }
+        let full = self.editor.as_ref().is_some_and(|e| e.full);
+        if self.fullscreen != full {
+            ui.ctx()
+                .send_viewport_cmd(ViewportCommand::Fullscreen(full));
+            self.fullscreen = full;
         }
     }
 }
@@ -393,4 +398,8 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx)))),
     )
+}
+
+fn action_label() -> &'static str {
+    tr("Apply layout…", "Layout übernehmen…")
 }

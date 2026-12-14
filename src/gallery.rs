@@ -4,7 +4,7 @@ use crate::{
     editor::Editor,
     look::{at, bold, label, logo, mix, text},
     model::{Format, Layout as Plan, Zone},
-    plasma, presets, tr,
+    presets, storage, tr,
 };
 use eframe::egui::*;
 
@@ -89,14 +89,14 @@ impl App {
         {
             let mut list = self.saved.clone();
             let mut first = None;
-            for l in plasma::import(&path)? {
+            for l in storage::import(&path)? {
                 let idx = list.iter().position(|e| e == &l).unwrap_or_else(|| {
                     list.push(l);
                     list.len() - 1
                 });
                 first.get_or_insert(idx);
             }
-            plasma::store(&mut self.saved, list)?;
+            storage::store(&mut self.saved, list)?;
             self.selected = Source::Saved(first.unwrap());
             self.status = tr("Imported locally.", "Lokal importiert.").into();
         }
@@ -104,15 +104,13 @@ impl App {
     }
 
     fn refresh(&mut self) -> Result<(), String> {
-        let screens = plasma::displays();
+        let screens = crate::plasma::displays();
         if !screens.is_empty() {
             self.displays = screens;
             self.choose_monitor(0);
         }
         self.check_kzones();
-        let saved = plasma::library()?;
-
-        self.saved = saved;
+        self.saved = storage::library()?;
         self.selected = if self.live.is_empty() {
             Source::Preset(2)
         } else {
@@ -122,14 +120,13 @@ impl App {
         Ok(())
     }
 
-    pub fn gallery(&mut self, ui: &mut Ui) -> Result<(), String> {
+    fn shell(&self, ui: &Ui) -> Rect {
         let t = self.theme;
         let p = ui.painter().clone();
         let r = ui.max_rect();
         p.rect_filled(r, 0, t.bg);
         let w = (r.width() - 60.).min(1240.);
         let x = r.center().x - w / 2.;
-        let end = x + w;
         let y = r.top();
         let footer = r.bottom() - 78.;
         p.rect_filled(at(r.left(), y, r.width(), 75.), 0, mix(t.bg, t.panel, 0.62));
@@ -144,6 +141,16 @@ impl App {
             text(18.),
             t.muted,
         );
+        p.hline(r.x_range(), footer, Stroke::new(1., t.edge));
+        at(x, y + 76., w, footer - y - 77.)
+    }
+
+    pub fn gallery(&mut self, ui: &mut Ui) -> Result<(), String> {
+        let t = self.theme;
+        let body = self.shell(ui);
+        let x = body.left();
+        let end = body.right();
+        let y = ui.max_rect().top();
         if t.button(
             ui,
             at(end - 352., y + 20., 116., 35.),
@@ -174,15 +181,13 @@ impl App {
         {
             self.dialog = Some(Dialog::About);
         }
-        let body = at(x, y + 76., w, footer - y - 77.);
         let mut section = ui.new_child(UiBuilder::new().max_rect(body));
         section.set_clip_rect(body);
         let result = ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(&mut section, |ui| self.contents(ui));
         result.inner?;
-        p.hline(r.x_range(), footer, Stroke::new(1., t.edge));
-        let fy = footer + 19.;
+        let fy = body.bottom() + 20.;
         if t.button(
             ui,
             at(x, fy, 165., 40.),
@@ -231,28 +236,135 @@ impl App {
             self.edit();
             self.editor.as_mut().unwrap().full = false;
         }
-        let (action, help) = if self.setup.is_some() {
-            (
-                tr("Set up KZones…", "KZones einrichten…"),
-                tr(
-                    "Check KZones and set up your first layout.",
-                    "KZones prüfen und das erste Layout einrichten.",
-                ),
-            )
-        } else {
-            (
-                tr("Apply to KZones", "In KZones übernehmen"),
-                tr(
-                    "Replace the first layout and reload KZones. A backup is saved first.",
-                    "Ersetzt das erste Layout und lädt KZones neu. Vorher wird eine Sicherung erstellt.",
-                ),
-            )
-        };
-        if t.button(ui, at(end - 216., fy, 216., 40.), action, true)
-            .on_hover_text(help)
-            .clicked()
+        if t.button(
+            ui,
+            at(end - 216., fy, 216., 40.),
+            crate::action_label(),
+            true,
+        )
+        .on_hover_text(tr(
+            "Review the selected layout before applying it.",
+            "Das gewählte Layout vor dem Übernehmen prüfen.",
+        ))
+        .clicked()
         {
-            self.apply(ui.ctx())?;
+            self.apply()?;
+        }
+        Ok(())
+    }
+
+    pub fn review_layout(&mut self, ui: &mut Ui) -> Result<(), String> {
+        let t = self.theme;
+        let body = self.shell(ui);
+        let p = ui.painter().clone();
+        let w = body.width();
+        let panel = at(
+            body.left(),
+            body.top() + 20.,
+            w,
+            (body.height() * 0.32).clamp(154., 225.),
+        );
+        t.raised(&p, panel, t.panel, t.edge, 12);
+        let inner = panel.shrink(18.);
+        let plan = self.pending_layout();
+        let display = &self.displays[self.monitor];
+        let image = at(
+            inner.left(),
+            inner.top(),
+            inner.width() * 0.55,
+            inner.height(),
+        );
+        t.preview(&p, image, plan, display.screen, true, true);
+        let left = image.right() + 24.;
+        let mid = panel.center().y;
+        for (dy, value, font, color) in [
+            (-41., display.name.as_str(), bold(16.), t.accent),
+            (0., plan.name.as_str(), bold(26.), t.ink),
+        ] {
+            let r = at(left, mid + dy - 18., inner.right() - left, 36.);
+            ui.place(
+                r,
+                Label::new(RichText::new(value).font(font).color(color))
+                    .truncate()
+                    .halign(Align::LEFT),
+            )
+            .on_hover_text(value);
+        }
+        p.text(
+            pos2((left + inner.right()) / 2., mid + 42.),
+            Align2::CENTER_CENTER,
+            layout_summary(plan),
+            text(17.),
+            t.muted,
+        );
+        let card = Rect::from_min_max(
+            pos2(body.left(), panel.bottom() + 16.),
+            body.right_bottom() - vec2(0., 18.),
+        );
+        t.raised(&p, card, t.panel, t.edge, 12);
+        if self.busy() {
+            label(
+                &p,
+                card.left_top() + vec2(20., 40.),
+                tr("Applying layout…", "Layout wird übernommen…"),
+                text(17.),
+                t.ink,
+            );
+            return Ok(());
+        }
+        let content = card.shrink(20.);
+        let mut section = ui.new_child(UiBuilder::new().id_salt("review").max_rect(content));
+        section.set_clip_rect(content);
+        let style = section.style_mut();
+        style.text_styles.insert(TextStyle::Body, text(17.));
+        style.text_styles.insert(TextStyle::Button, text(17.));
+        style.text_styles.insert(TextStyle::Heading, bold(21.));
+        style.spacing.item_spacing = vec2(14., 14.);
+        style.spacing.button_padding = vec2(16., 9.);
+        style.spacing.interact_size.y = 40.;
+        let escape = self.dialog.is_none()
+            && !Popup::is_any_open(ui.ctx())
+            && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        let ready = ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(&mut section, |ui| -> Result<bool, String> {
+                ui.set_width(ui.available_width() - 12.);
+                self.kzones_options(ui)
+            })
+            .inner?;
+        let y = body.bottom() + 18.;
+        let right = body.right();
+        let ok = at(right - 152., y, 152., 44.);
+        if self.editor.is_some() {
+            label(
+                &p,
+                pos2(body.left(), y + 22.),
+                tr(
+                    "OK also saves this edit locally.",
+                    "OK speichert den Entwurf auch lokal.",
+                ),
+                text(16.),
+                t.muted,
+            );
+        }
+        let cancel = t.button(
+            ui,
+            at(right - 317., y, 152., 44.),
+            tr("Cancel", "Abbrechen"),
+            false,
+        );
+        if escape || cancel.clicked() {
+            self.reviewing = false;
+            ui.ctx().request_repaint();
+            return Ok(());
+        }
+        let mut confirm = ui.new_child(UiBuilder::new().max_rect(ok));
+        if !ready {
+            confirm.disable();
+        }
+        if t.button(&mut confirm, ok, "OK", true).clicked() && ready {
+            self.start_transfer(ui.ctx())?;
+            ui.ctx().request_repaint();
         }
         Ok(())
     }
@@ -267,7 +379,6 @@ impl App {
         let end = x + w;
         let screen = &self.displays[self.monitor];
         let s = screen.screen;
-        let scale = screen.scale;
         let dpi = screen
             .dpi
             .map_or(String::new(), |v| format!("    ·    {v:.0} dpi"));
@@ -286,7 +397,7 @@ impl App {
             screen.name,
             screen.resolution.w,
             screen.resolution.h,
-            scale * 100.,
+            screen.scale * 100.,
             dpi,
             s.w,
             s.h
@@ -347,17 +458,7 @@ impl App {
         );
         ui.interact(name_box, Id::unique("plan-name"), Sense::hover())
             .on_hover_text(&plan.name);
-        let summary = format!(
-            "{} {}    ·    {} {} px",
-            plan.zones.len(),
-            if plan.zones.len() == 1 {
-                tr("window", "Fenster")
-            } else {
-                tr("windows", "Fenster")
-            },
-            tr("Gap", "Abstand"),
-            plan.gap()
-        );
+        let summary = layout_summary(plan);
         label(&p, pos2(ix, iy + 8.), &summary, text(14.), t.muted);
         if t.button(
             ui,
@@ -524,12 +625,12 @@ impl App {
                 });
                 ui.label(match format {
                     Format::KZones => tr(
-                        "KWin Scripts → KZones → Layouts",
-                        "KWin-Skripte → KZones → Layouts",
+                        "KWin Scripts / KZones / Layouts",
+                        "KWin-Skripte / KZones / Layouts",
                     ),
                     Format::Magnetile => tr(
-                        "KWin Scripts → Magnetile → Layouts",
-                        "KWin-Skripte → Magnetile → Layouts",
+                        "KWin Scripts / Magnetile / Layouts",
+                        "KWin-Skripte / Magnetile / Layouts",
                     ),
                     Format::PlasmaZones => tr(
                         "Use the KZones import in PlasmaZones.",
@@ -563,7 +664,7 @@ impl App {
                             .set_file_name("tily-layout.json")
                             .save_file()
                     {
-                        if let Err(e) = plasma::export(&path, &items) {
+                        if let Err(e) = storage::export(&path, &items) {
                             error = Some(e);
                         } else {
                             self.status = tr("Layout exported.", "Layout exportiert.").into();
@@ -626,7 +727,6 @@ impl App {
                 });
                 close = ui.button(tr("Close", "Schließen")).clicked();
             }
-            Dialog::KZones => return self.setup_dialog(ui),
             Dialog::Error(e) => {
                 ui.heading(tr(
                     "Could not complete the operation",
@@ -732,7 +832,7 @@ impl App {
                     if ui.button(tr("Delete", "Löschen")).clicked() {
                         let mut next = self.saved.clone();
                         next.remove(*index);
-                        if let Err(e) = plasma::store(&mut self.saved, next) {
+                        if let Err(e) = storage::store(&mut self.saved, next) {
                             error = Some(e);
                         } else {
                             self.selected = Source::Preset(2);
@@ -749,8 +849,7 @@ impl App {
                         close = true;
                         self.editor = None;
                         if *quit {
-                            self.allow_close = true;
-                            ctx.send_viewport_cmd(ViewportCommand::Close);
+                            self.quit(&ctx);
                         }
                     }
                 });
@@ -761,4 +860,18 @@ impl App {
         }
         Ok(close)
     }
+}
+
+fn layout_summary(plan: &Plan) -> String {
+    format!(
+        "{} {}    ·    {} {} px",
+        plan.zones.len(),
+        if plan.zones.len() == 1 {
+            tr("window", "Fenster")
+        } else {
+            tr("windows", "Fenster")
+        },
+        tr("Gap", "Abstand"),
+        plan.gap()
+    )
 }

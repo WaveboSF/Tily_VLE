@@ -1,7 +1,7 @@
 use crate::{
     look::{Theme, bold, fit, pixel_rect, text},
     model::{Divider, Layout as Plan, MAX_ZONES, Screen, Zone},
-    plasma::Display,
+    storage::Display,
     tr,
 };
 use eframe::egui::*;
@@ -32,6 +32,7 @@ pub struct Editor {
     pub replace: Option<usize>,
     pub grid: bool,
     pub full: bool,
+    transparency: u8,
     physical: bool,
     show_tools: bool,
     current: usize,
@@ -84,6 +85,7 @@ impl Editor {
             replace,
             current: 0,
             full: true,
+            transparency: 80,
             physical: true,
             show_tools: true,
             merge: vec![],
@@ -177,30 +179,30 @@ impl Editor {
         Target::Empty
     }
 
-    fn canvas(&mut self, ui: &mut Ui, display: &Display, theme: Theme) {
+    fn canvas(&mut self, ui: &mut Ui, display: &Display, theme: Theme, blocked: bool) {
         let s = display.screen;
         let outer = ui.max_rect();
         let r = fit(if self.full { outer } else { outer.shrink(16.) }, s);
         let p = ui.painter().clone();
-        p.rect_filled(
-            outer,
-            0,
-            if self.full {
-                Color32::from_black_alpha(125)
-            } else {
-                theme.bg
-            },
-        );
-        p.rect_filled(
-            r,
-            0,
-            if theme.dark {
-                Color32::from_rgba_unmultiplied(7, 22, 42, if self.full { 80 } else { 255 })
-            } else {
-                Color32::from_rgba_unmultiplied(230, 239, 250, if self.full { 165 } else { 255 })
-            },
-        );
+        let opacity = 1. - (self.transparency as f32 / 100.).sqrt();
+        if self.full {
+            p.rect_filled(outer, 0, theme.bg.gamma_multiply(opacity));
+        } else {
+            p.rect_filled(outer, 0, theme.bg);
+            p.rect_filled(
+                r,
+                0,
+                if theme.dark {
+                    Color32::from_rgb(7, 22, 42)
+                } else {
+                    Color32::from_rgb(230, 239, 250)
+                },
+            );
+        }
         let response = ui.interact(r, Id::unique("canvas"), Sense::click_and_drag());
+        if !blocked && self.drag.is_none() && response.clicked_by(PointerButton::Secondary) {
+            self.undo(false);
+        }
         let gap = self.layout.gap();
         let bars = if self.grid {
             self.layout.dividers()
@@ -391,21 +393,38 @@ impl Editor {
             } else {
                 Color32::from_rgba_unmultiplied(40, 102, 181, 125)
             };
-            p.rect(
-                b,
-                2,
-                fill,
-                Stroke::new(if active { 2. } else { 1. }, border),
-                StrokeKind::Inside,
-            );
+            if self.full {
+                let width = if active { 3. } else { 1.5 };
+                let contrast = if theme.dark {
+                    Color32::BLACK
+                } else {
+                    Color32::WHITE
+                };
+                p.rect(
+                    b,
+                    2,
+                    fill.to_opaque().gamma_multiply(opacity),
+                    Stroke::new(width + 1., contrast),
+                    StrokeKind::Inside,
+                );
+                p.rect_stroke(b, 2, Stroke::new(width, border), StrokeKind::Inside);
+            } else {
+                p.rect(
+                    b,
+                    2,
+                    fill,
+                    Stroke::new(if active { 2. } else { 1. }, border),
+                    StrokeKind::Inside,
+                );
+            }
             let ink = if theme.dark {
                 Color32::WHITE
             } else {
                 Color32::from_rgb(9, 39, 65)
             };
             let cp = p.with_clip_rect(b);
-            let title = if self.full { 32. } else { 23. };
-            if !self.grid && b.height() > title * 2. {
+            let title = 23.;
+            if !self.full && !self.grid && b.height() > title * 2. {
                 let band = Rect::from_min_size(b.min, vec2(b.width(), title));
                 cp.rect_filled(
                     band.shrink(1.),
@@ -432,22 +451,38 @@ impl Editor {
             let scale = if self.physical { display.scale } else { 1. };
             let dim = physical(frame, scale);
             let details = b.width() > 145. && b.height() > 135.;
-            let big = b.height().min(b.width()) * 0.23;
-            cp.text(
-                b.center() - vec2(0., if details { 19. } else { 0. }),
-                Align2::CENTER_CENTER,
-                (i + 1).to_string(),
-                bold(big.clamp(11., if self.full { 64. } else { 34. })),
-                ink,
-            );
-            if details {
-                cp.text(
-                    b.center() + vec2(0., if self.full { 37. } else { 22. }),
+            if !self.full || self.show_tools {
+                let size = (b.height().min(b.width()) * 0.23)
+                    .clamp(11., if self.full { 42. } else { 34. });
+                let plate = self.full.then(|| cp.add(Shape::Noop));
+                let mut bounds = cp.text(
+                    b.center() - vec2(0., if details { 19. } else { 0. }),
                     Align2::CENTER_CENTER,
-                    format!("{:.0} × {:.0} px", dim[2], dim[3]),
-                    text(if self.full { 19. } else { 14. }),
+                    (i + 1).to_string(),
+                    bold(size),
                     ink,
                 );
+                if details {
+                    bounds = bounds.union(cp.text(
+                        b.center() + vec2(0., if self.full { 20. } else { 22. }),
+                        Align2::CENTER_CENTER,
+                        format!("{:.0} × {:.0} px", dim[2], dim[3]),
+                        text(if self.full { 17. } else { 14. }),
+                        ink,
+                    ));
+                }
+                if let Some(plate) = plate
+                    && b.shrink(3.).is_positive()
+                {
+                    cp.set(
+                        plate,
+                        Shape::rect_filled(
+                            bounds.expand2(vec2(12., 5.)).intersect(b.shrink(3.)),
+                            9,
+                            theme.panel.gamma_multiply(0.94),
+                        ),
+                    );
+                }
             }
             if active && !self.grid {
                 for pos in [
@@ -460,10 +495,12 @@ impl Editor {
                     b.left_bottom(),
                     b.left_center(),
                 ] {
-                    p.rect_filled(
+                    p.rect(
                         Rect::from_center_size(pos, vec2(10., 10.)),
                         2,
                         Color32::WHITE,
+                        Stroke::new(1., Color32::from_gray(60)),
+                        StrokeKind::Inside,
                     );
                 }
             }
@@ -485,9 +522,20 @@ impl Editor {
             );
         }
         if let Some(line) = guide {
+            if self.full {
+                p.line_segment(line, Stroke::new(4., Color32::from_black_alpha(190)));
+            }
             p.line_segment(line, Stroke::new(2., Color32::WHITE));
         }
         if let Some(b) = rubber {
+            if self.full {
+                p.rect_stroke(
+                    b,
+                    1,
+                    Stroke::new(2., Color32::from_black_alpha(190)),
+                    StrokeKind::Inside,
+                );
+            }
             p.rect(
                 b,
                 1,
@@ -574,7 +622,14 @@ impl Editor {
                     .hint_text(tr("Name", "Name")),
             );
             if ui
-                .add_enabled(!self.history.is_empty(), Button::new(tr("Undo", "Zurück")))
+                .add_enabled(
+                    !self.history.is_empty(),
+                    Button::new(tr("Undo", "Rückgängig")),
+                )
+                .on_hover_text(tr(
+                    "Right-click on the canvas",
+                    "Rechtsklick auf die Arbeitsfläche",
+                ))
                 .clicked()
             {
                 self.undo(false);
@@ -599,6 +654,25 @@ impl Editor {
                 self.full = !self.full;
             }
         });
+        if self.full {
+            ui.horizontal(|ui| {
+                ui.label(tr("Transparency", "Transparenz"));
+                ui.spacing_mut().slider_width = 170.;
+                ui.spacing_mut().slider_rail_height = 6.;
+                ui.visuals_mut().widgets.inactive.bg_fill = if ui.visuals().dark_mode {
+                    Color32::from_rgb(77, 97, 129)
+                } else {
+                    Color32::from_rgb(188, 203, 220)
+                };
+                ui.add(
+                    Slider::new(&mut self.transparency, 0..=95)
+                        .suffix(" %")
+                        .trailing_fill(true),
+                );
+                ui.separator();
+                ui.label(tr("Right-click to undo", "Rückgängig per Rechtsklick"));
+            });
+        }
         let old = self.layout.clone();
         ui.horizontal(|ui| {
             ui.add_enabled_ui(self.layout.is_grid(), |ui| {
@@ -785,12 +859,9 @@ impl Editor {
             if ui
                 .add_enabled(
                     valid,
-                    Button::new(
-                        RichText::new(tr("Apply to KZones", "In KZones übernehmen"))
-                            .color(Color32::WHITE),
-                    )
-                    .fill(Color32::from_rgb(8, 118, 57))
-                    .stroke(Stroke::NONE),
+                    Button::new(RichText::new(crate::action_label()).color(Color32::WHITE))
+                        .fill(Color32::from_rgb(8, 118, 57))
+                        .stroke(Stroke::NONE),
                 )
                 .clicked()
             {
@@ -807,7 +878,7 @@ impl Editor {
         } else {
             self.keyboard(&ctx, display.screen)
         };
-        self.canvas(ui, display, theme);
+        self.canvas(ui, display, theme, blocked);
         if self.show_tools {
             let r = ui.max_rect();
             let title = format!(

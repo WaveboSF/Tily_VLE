@@ -6,9 +6,8 @@ pub fn fonts(ctx: &Context) {
     let mut defs = FontDefinitions::default();
     let mut faces = defs.families[&FontFamily::Proportional].clone();
     for weight in ["Regular", "Bold"] {
-        if let Ok(bytes) = fs::read(format!(
-            "/usr/share/fonts/truetype/noto/NotoSans-{weight}.ttf"
-        )) {
+        let path = format!("/usr/share/fonts/truetype/noto/NotoSans-{weight}.ttf");
+        if let Ok(bytes) = fs::read(path) {
             defs.font_data
                 .insert(weight.into(), FontData::from_owned(bytes).into());
             faces.insert(0, weight.into());
@@ -262,10 +261,16 @@ impl Theme {
             r.center(),
             Align2::CENTER_CENTER,
             title,
-            if primary { bold(14.) } else { text(14.) },
+            if r.height() >= 44. {
+                if primary { bold(17.) } else { text(17.) }
+            } else if primary {
+                bold(14.)
+            } else {
+                text(14.)
+            },
             ink,
         );
-        resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
         resp
     }
 
