@@ -14,9 +14,17 @@ follow the system again. The fallback language is English.
 
 **[Tily_VLE 1.1.1](https://github.com/WaveboSF/Tily_VLE/releases/tag/v1.1.1) · Updated 18 December 2026**
 
-This update adds an adjustable gap for desktop icons, faster access to the
-layout preview and a Windows quick menu. Download fresh checksums when updating
-an earlier 1.1.1 installation.
+The updated Windows and Mac builds remember your last saved or confirmed
+layout. Windows setup also offers a choice about the top-edge Snap Bar.
+**Download the new checksums** with these packages. The Linux files are unchanged.
+
+> [!IMPORTANT]
+> **macOS update · You may need to allow window control again.**
+> You can design, save and export layouts without Accessibility access.
+> To move other apps’ windows, enable the installed **Tily_VLE** app in
+> **System Settings → Privacy & Security → Accessibility**.
+> A new ad hoc signature can require fresh approval even when the version
+> stays at 1.1.1. [What to do if access still fails](#macos-window-access)
 
 | Platform | Installer | Manual installation |
 | --- | --- | --- |
@@ -42,8 +50,13 @@ before updating. The installers run under your account and keep your layouts.
   file, allow execution, then double-click it and choose **Install** or **Update**.
 - **Windows 11** — If the quick menu is running, choose **Quit Tily_VLE**
   from the notification area. Run the setup EXE. It adds Tily_VLE to the
-  Start menu and offers a desktop shortcut. To remove it, open
-  **Settings → Apps → Installed apps**.
+  Start menu and offers a desktop shortcut. Leave **Hide the Windows Snap Bar
+  at the top** unchecked to keep your current settings. Select it to hide the
+  layout picker that appears when you drag a window to the top edge.
+  Other snap gestures stay available. To remove Tily_VLE, open
+  **Settings → Apps → Installed apps**. If setup hid the bar and it is still
+  hidden, the uninstaller offers to restore your previous setting. Changes
+  may take effect at your next sign-in.
 - **macOS** — Extract the setup ZIP, open **Tily_VLE Setup** and choose
   **Install / Update**. The app goes into your personal Applications folder.
   Select the alias option to add a desktop shortcut. To remove the app,
@@ -66,9 +79,10 @@ the previous view without applying changes. **OK** saves the layout and closes
 the editor after a successful transfer or move. If anything fails, the editor
 stays open and explains the problem.
 
-Saved layouts persist after a restart. KDE also keeps the applied KZones
-configuration. Windows and macOS apply window assignments once. Tily_VLE
-does not reopen your applications or replay assignments at login.
+KDE keeps the applied KZones configuration. On Windows and macOS, the
+editor reopens with the last layout you saved or confirmed. **Reload** keeps
+your current selection if the layout is still available. You choose the
+windows each time you apply a layout. Tily_VLE never replays moves at login.
 
 > [!IMPORTANT]
 > **Zone Overlay and Zone Selector are available only on Linux with KDE Plasma and KZones.**
@@ -128,11 +142,20 @@ If a move fails, **Restore positions** can undo moves already made.
 
 ### macOS window access
 
-You can edit layouts without granting access to other windows. For placement,
-choose **Allow window control…** and enable Tily_VLE in **System Settings →
-Privacy & Security → Accessibility**. If the prompt does not appear, use
-**Open Accessibility Settings…** and add the app with **+** if necessary.
-The app checks for permission while open. macOS may ask again after an update.
+Skip these steps if you only edit layouts. To move windows, grant access
+to the copy you intend to use. The installer puts it in your personal
+Applications folder.
+
+1. Open **Tily_VLE**, choose **Apply layout…**, then **Allow window control…**.
+2. If no prompt appears, choose **Open Accessibility Settings…**. Enable
+   **Tily_VLE** under **Privacy & Security → Accessibility**.
+3. If the switch is already on but the updated app still lacks access, quit
+   Tily_VLE. Remove only the old **Tily_VLE** entry with **−**. Use **+** to
+   add the installed **Tily_VLE.app** from Applications, enable it and reopen
+   that same copy. Keep the setup app and any copies in Downloads out of this list.
+
+The app checks for access while open. You can turn access off again in
+[Accessibility settings](https://support.apple.com/guide/mac-help/mh43185/mac).
 The menu bar icon is available while Tily_VLE is running.
 
 ### Windows quick menu and preferences
@@ -359,6 +382,8 @@ Tily_VLE runs locally without a web server or telemetry. Layouts are stored per 
 Language preferences are stored per user. Layout files stay on your computer.
 
 - `layouts.json` holds your library. **Save** leaves Plasma unchanged.
+- Windows and macOS use `last-layout.json` to remember the layout selection.
+  Window titles and assignments stay in memory.
 - `backups/before-*.json` holds previous KZones layout lists. Import a backup
   to recover a design. To restore the entire list, paste its JSON into the
   KZones settings and apply it there.
