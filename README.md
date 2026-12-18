@@ -18,26 +18,44 @@ This update adds an adjustable gap for desktop icons, faster access to the
 layout preview and a Windows quick menu. Download fresh checksums when updating
 an earlier 1.1.1 installation.
 
-| Platform | Download | Getting started |
+| Platform | Installer | Manual installation |
 | --- | --- | --- |
-| Linux x86-64 · KDE Plasma | [**Graphical installer (.run)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run) | In Dolphin, open **Properties → Permissions**, allow execution, then double-click the file and choose **Install** or **Update**. |
-| Linux x86-64 · Portable | [TAR.GZ](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-x86_64.tar.gz) | Extract and run `./tily-vle`. |
-| Windows 11 x64 | [ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Windows11-x64.zip) | Extract the ZIP and open `tily-vle.exe`. No Tily_VLE installer is required. |
-| macOS, Apple silicon and Intel | [Universal ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal.zip) | Extract the ZIP and move `Tily_VLE.app` to Applications. |
+| Linux x86-64 · KDE Plasma | [**Linux setup (.run)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run) · [SHA-256](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run.sha256) | [Portable TAR.GZ](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-x86_64.tar.gz) |
+| Windows 11 x64 | [**Windows setup (.exe)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-x64.exe) · [SHA-256](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-x64.exe.sha256) | [Portable ZIP](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Windows11-x64.zip) |
+| macOS · Apple silicon and Intel | [**Universal setup (.zip)**](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal-Setup.zip) · [SHA-256](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal-Setup.zip.sha256) | [App only (.zip)](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-macOS-universal.zip) |
 
-[SHA-256 for the Linux installer](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-Setup-amd64.run.sha256) · [SHA256SUMS for the four archives](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+Each installer has its own **SHA-256** link above. [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+covers the three manual downloads and the Linux source archive.
 
 **[Linux source for this build (TAR.GZ)](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/Tily_VLE-1.1.1-linux-source.tar.gz)** · [Build on Linux](#build-from-source-on-linux)
 
 This repository contains the Linux editor and installer under the MIT license.
-Windows and macOS are available as binaries only. Tily_VLE is independent of
-the operating system vendors.
+The Windows and macOS apps and their installers are distributed as binaries only.
+Tily_VLE is independent of the operating system vendors.
 
-The Windows executable is unsigned and needs the Visual C++ v14 x64 runtime
-(`VCRUNTIME140.dll`). The Mac app is ad hoc signed, without a Developer ID
-signature or notarization. Windows or macOS may warn or block startup.
-Keep your system protections enabled. Checksums verify that the downloaded
-bytes match the release.
+### Install or update
+
+[Check your download](#check-your-download) before opening it. Quit Tily_VLE
+before updating. The installers run under your account and keep your layouts.
+
+- **Linux** — In Dolphin, open **Properties → Permissions** for the `.run`
+  file, allow execution, then double-click it and choose **Install** or **Update**.
+- **Windows 11** — If the quick menu is running, choose **Quit Tily_VLE**
+  from the notification area. Run the setup EXE. It adds Tily_VLE to the
+  Start menu and offers a desktop shortcut. To remove it, open
+  **Settings → Apps → Installed apps**.
+- **macOS** — Extract the setup ZIP, open **Tily_VLE Setup** and choose
+  **Install / Update**. The app goes into your personal Applications folder.
+  Select the alias option to add a desktop shortcut. To remove the app,
+  open the same setup again and choose **Uninstall**.
+
+For a manual installation, extract the archive and run `./tily-vle` on Linux
+or `tily-vle.exe` on Windows. On macOS, move `Tily_VLE.app` to Applications.
+
+The Windows app and installer are unsigned. The app requires the Visual C++
+v14 x64 runtime (`VCRUNTIME140.dll`). The Mac app and installer use ad hoc
+signatures and have no Developer ID signature or notarization. Windows or
+macOS may warn or block startup. Keep your system protections enabled.
 
 ## Apply a layout
 
@@ -144,16 +162,38 @@ be created, Tily_VLE opens visibly and closing the window ends the process.
 
 ## Check your download
 
-Save the package and the corresponding checksum file in the same folder.
-Run the matching command from that folder. Stop if the checksum differs.
+Save the package and its checksum file in the same folder and run the matching
+command there. Stop if the check fails. Verify the macOS ZIP before extracting it.
 
-**Linux installer** (`.run` and `.run.sha256`)
+### Installers
+
+Use the **SHA-256** link beside your installer in the [download table](#downloads).
+
+**Windows 11 setup (PowerShell)**
+
+```powershell
+$file = 'Tily_VLE-1.1.1-Setup-x64.exe'
+$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file -ErrorAction Stop).Hash.ToLowerInvariant()
+$expected = Get-Content -LiteralPath "$file.sha256" -Raw -ErrorAction Stop
+if ($expected.Trim() -eq "$actual  $file") { 'Checksum OK' } else { throw 'Checksum mismatch' }
+```
+
+**macOS setup**
+
+```sh
+shasum -a 256 -c Tily_VLE-1.1.1-macOS-universal-Setup.zip.sha256
+```
+
+**Linux setup**
 
 ```sh
 sha256sum --check Tily_VLE-1.1.1-Setup-amd64.run.sha256
 ```
 
-For any of the four archives, download `SHA256SUMS`.
+### Manual downloads and Linux source
+
+Download [SHA256SUMS](https://github.com/WaveboSF/Tily_VLE/releases/download/v1.1.1/SHA256SUMS)
+for these four archives.
 
 **Linux binary or source archive**
 
@@ -161,7 +201,7 @@ For any of the four archives, download `SHA256SUMS`.
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-**Windows 11 (PowerShell)**
+**Windows 11 portable ZIP (PowerShell)**
 
 ```powershell
 $file = 'Tily_VLE-1.1.1-Windows11-x64.zip'
@@ -169,7 +209,7 @@ $actual = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
 if (-not ((Get-Content SHA256SUMS) -contains "$actual  $file")) { throw 'Checksum mismatch' }
 ```
 
-**macOS**
+**macOS app-only ZIP**
 
 ```sh
 grep -F '  Tily_VLE-1.1.1-macOS-universal.zip' SHA256SUMS | shasum -a 256 -c -
