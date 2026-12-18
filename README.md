@@ -55,8 +55,13 @@ before updating. The installers run under your account and keep your layouts.
   layout picker that appears when you drag a window to the top edge.
   Other snap gestures stay available. To remove Tily_VLE, open
   **Settings → Apps → Installed apps**. If setup hid the bar and it is still
-  hidden, the uninstaller offers to restore your previous setting. Changes
-  may take effect at your next sign-in.
+  hidden, the uninstaller offers to restore your previous setting.
+
+  **Still seeing the Snap Bar?** Save your work and restart Windows.
+  Signing out and back in may also work. Windows can keep the previous
+  setting for the current session. Even with the bar hidden, dragging to
+  the top edge can still maximize the window.
+
 - **macOS** — Extract the setup ZIP, open **Tily_VLE Setup** and choose
   **Install / Update**. The app goes into your personal Applications folder.
   Select the alias option to add a desktop shortcut. To remove the app,
