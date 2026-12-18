@@ -15,7 +15,8 @@ follow the system again. The fallback language is English.
 **[Tily_VLE 1.1.1](https://github.com/WaveboSF/Tily_VLE/releases/tag/v1.1.1) · Updated 18 December 2026**
 
 The updated Windows and Mac builds remember your last saved or confirmed
-layout. Windows setup also offers a choice about the top-edge Snap Bar.
+layout. Windows 11 can now show [layout thumbnails while you drag a window](#drag-a-window-on-windows-11).
+Both the Windows installer and portable ZIP include this feature.
 **Download the new checksums** with these packages. The Linux files are unchanged.
 
 > [!IMPORTANT]
@@ -91,12 +92,13 @@ windows each time you apply a layout. Tily_VLE never replays moves at login.
 
 > [!IMPORTANT]
 > **Zone Overlay and Zone Selector are available only on Linux with KDE Plasma and KZones.**
-> Tily_VLE does not add a drag overlay to Windows 11 or macOS.
+> Windows 11 has its own Tily_VLE drag targets when background mode is on.
+> The current macOS download supports manual window assignment in the editor.
 
 | Platform | While dragging a window | What **Apply layout…** does |
 | --- | --- | --- |
 | Linux · KDE Plasma | KZones can show targets immediately, at the top edge, or both. | Sets the KZones layout. Drag each window to its target. |
-| Windows 11 | Windows Snap can show its own layouts at the top edge. | Assign open windows to numbered positions and confirm to move them. |
+| Windows 11 | [Drop on a Tily_VLE thumbnail](#drag-a-window-on-windows-11) with the editor closed. Windows Snap is separate. | Assign open windows to numbered positions and confirm to move them. |
 | macOS | macOS controls edge tiling. | Assign open windows and confirm. Moving them requires **Privacy & Security → Accessibility → Tily_VLE**. |
 
 ### First use on KDE Plasma
@@ -163,6 +165,20 @@ The app checks for access while open. You can turn access off again in
 [Accessibility settings](https://support.apple.com/guide/mac-help/mh43185/mac).
 The menu bar icon is available while Tily_VLE is running.
 
+### Drag a window on Windows 11
+
+1. Open **Settings** and enable **Keep running in the background**. It starts off.
+2. Save or confirm your layout and close the editor. Look for the Tily_VLE icon
+   near the clock. You can leave **Start when I sign in to Windows** off.
+3. Drag a restored, resizable window by its title bar. Each target shows a
+   small map of the whole layout with its own position in cyan.
+4. Move the pointer onto a map. When the full-size target lights up,
+   release the mouse button to place the window.
+
+To move freely, release between the maps or hold **Ctrl** during the drag.
+The targets appear without going to the top edge. Hiding the Windows Snap
+Bar is optional. **Quit Tily_VLE** stops the targets as well as the quick menu.
+
 ### Windows quick menu and preferences
 
 Left-click the Tily_VLE icon in the notification area to open the editor.
@@ -178,7 +194,7 @@ the gallery. Changes apply immediately to the current Windows account.
 - **Language** follows the Windows display language by default. Choose Deutsch,
   English, Français or Español to override it, or Automatic to follow Windows
   again. Saved layout names are preserved.
-- **Keep running in the background** keeps the quick menu available after
+- **Keep running in the background** keeps the quick menu and drag targets active after
   closing the window, **Done** or successful placement. **Quit Tily_VLE**
   ends the process without changing that preference.
 - **Start when I sign in to Windows** registers this copy of the executable for
