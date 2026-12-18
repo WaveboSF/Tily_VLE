@@ -333,13 +333,16 @@ Run `./release.sh` from the Linux source tree with GNU tar to create a source ar
 
 ## Contributors
 
-[**S.F. WaveboSF**](https://github.com/WaveboSF) built Tily_VLE together with
-[**OpenAI Codex**](https://github.com/openai/codex). S.F. designs the workflow,
-tries it out on real windows and decides what ships. Codex helps turn those
-ideas into Rust, track down stubborn bugs, write tests and keep the docs up to date.
+[**S.F. WaveboSF**](https://github.com/WaveboSF) builds and maintains Tily_VLE
+with help from [**OpenAI Codex**](https://github.com/codex). S.F. designs the
+workflow, tests it on real desktops and decides what ships. Codex helps turn
+those ideas into Rust, track down bugs, write tests and keep the docs up to date.
 
-Codex calls it a one-pixel gap. S.F. calls it a bug. The squirrel calls it a
-studio apartment and has already put up curtains. 🐿️
+The squirrel had one request for the icon gap. 🐿️
+
+> “Please make it wide enough for my desktop icons. I tried to open Tily_VLE
+> and clicked the Recycle Bin by mistake. On the bright side, I found last
+> winter’s acorns.”
 
 ## Acknowledgments
 
