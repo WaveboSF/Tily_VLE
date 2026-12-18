@@ -84,7 +84,7 @@ impl App {
 
     fn import(&mut self) -> Result<(), String> {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Layout JSON", &["json"])
+            .add_filter(tr("Layout JSON", "Layout JSON"), &["json"])
             .pick_file()
         {
             let mut list = self.saved.clone();
@@ -104,13 +104,14 @@ impl App {
     }
 
     fn refresh(&mut self) -> Result<(), String> {
-        let screens = crate::plasma::displays();
+        let screens = crate::platform::displays();
         if !screens.is_empty() {
             self.displays = screens;
             self.choose_monitor(0);
         }
         self.check_kzones();
-        self.saved = storage::library()?;
+        let saved = storage::library()?;
+        self.saved = saved;
         self.selected = if self.live.is_empty() {
             Source::Preset(2)
         } else {
@@ -120,7 +121,7 @@ impl App {
         Ok(())
     }
 
-    fn shell(&self, ui: &Ui) -> Rect {
+    fn shell(&self, ui: &Ui, page: &str) -> Rect {
         let t = self.theme;
         let p = ui.painter().clone();
         let r = ui.max_rect();
@@ -134,23 +135,32 @@ impl App {
         p.hline(r.x_range(), y + 75., Stroke::new(1., t.edge));
         logo(&p, at(x, y + 21., 32., 32.), t.accent);
         label(&p, pos2(x + 46., y + 37.), "Tily_VLE", bold(25.), t.ink);
-        label(
-            &p,
-            pos2(x + 172., y + 38.),
-            tr("Visual Layout Editor", "Visueller Layout-Editor"),
-            text(18.),
-            t.muted,
-        );
+        label(&p, pos2(x + 172., y + 38.), page, text(18.), t.muted);
         p.hline(r.x_range(), footer, Stroke::new(1., t.edge));
         at(x, y + 76., w, footer - y - 77.)
     }
 
     pub fn gallery(&mut self, ui: &mut Ui) -> Result<(), String> {
         let t = self.theme;
-        let body = self.shell(ui);
+        let page = if ui.max_rect().width() < 1010. {
+            tr("Layout Editor", "Layout-Editor")
+        } else {
+            tr("Visual Layout Editor", "Visueller Layout-Editor")
+        };
+        let body = self.shell(ui, page);
         let x = body.left();
         let end = body.right();
         let y = ui.max_rect().top();
+        if t.button(
+            ui,
+            at(end - 500., y + 20., 138., 35.),
+            tr("Settings", "Einstellungen"),
+            false,
+        )
+        .clicked()
+        {
+            self.dialog = Some(Dialog::Settings);
+        }
         if t.button(
             ui,
             at(end - 352., y + 20., 116., 35.),
@@ -197,7 +207,7 @@ impl App {
         .clicked()
         {
             self.dialog = Some(Dialog::Create(
-                format!("Layout {}", self.saved.len() + 1),
+                format!("{} {}", tr("Layout", "Layout"), self.saved.len() + 1),
                 false,
             ));
         }
@@ -255,7 +265,7 @@ impl App {
 
     pub fn review_layout(&mut self, ui: &mut Ui) -> Result<(), String> {
         let t = self.theme;
-        let body = self.shell(ui);
+        let body = self.shell(ui, tr("Apply layout", "Layout übernehmen"));
         let p = ui.painter().clone();
         let w = body.width();
         let panel = at(
@@ -293,7 +303,7 @@ impl App {
         p.text(
             pos2((left + inner.right()) / 2., mid + 42.),
             Align2::CENTER_CENTER,
-            layout_summary(plan),
+            layout_summary(plan, display),
             text(17.),
             t.muted,
         );
@@ -310,6 +320,7 @@ impl App {
                 text(17.),
                 t.ink,
             );
+            self.reviewing = true;
             return Ok(());
         }
         let content = card.shrink(20.);
@@ -324,7 +335,7 @@ impl App {
         style.spacing.interact_size.y = 40.;
         let escape = self.dialog.is_none()
             && !Popup::is_any_open(ui.ctx())
-            && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+            && crate::consume_escape(ui.ctx());
         let ready = ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(&mut section, |ui| -> Result<bool, String> {
@@ -347,14 +358,18 @@ impl App {
                 t.muted,
             );
         }
-        let cancel = t.button(
-            ui,
-            at(right - 317., y, 152., 44.),
-            tr("Cancel", "Abbrechen"),
-            false,
-        );
-        if escape || cancel.clicked() {
-            self.reviewing = false;
+        let destination = if self.editor.is_some() {
+            tr("Back to editor", "Zurück zum Editor")
+        } else {
+            tr("Back to gallery", "Zurück zur Galerie")
+        };
+        let back = t
+            .button(ui, at(right - 377., y, 212., 44.), destination, false)
+            .on_hover_text(tr(
+                "Go back without applying · Esc",
+                "Zurück ohne Übernehmen · Esc",
+            ));
+        if escape || back.clicked() {
             ui.ctx().request_repaint();
             return Ok(());
         }
@@ -366,6 +381,7 @@ impl App {
             self.start_transfer(ui.ctx())?;
             ui.ctx().request_repaint();
         }
+        self.reviewing = true;
         Ok(())
     }
 
@@ -393,12 +409,13 @@ impl App {
             t.accent,
         );
         let info = format!(
-            "{}    ·    {:.0} × {:.0}    ·    {:.0} %{}    ·    Plasma  {:.0} × {:.0}",
+            "{}    ·    {:.0} × {:.0}    ·    {}{}    ·    {}  {:.0} × {:.0}",
             screen.name,
             screen.resolution.w,
             screen.resolution.h,
-            screen.scale * 100.,
+            screen.scale_label(),
             dpi,
+            crate::units(),
             s.w,
             s.h
         );
@@ -443,7 +460,7 @@ impl App {
         let role = match self.selected {
             Source::Live(0) => tr("KZones  ·  Default layout", "KZones  ·  Standardlayout"),
             Source::Live(_) => "KZones",
-            Source::Imported(_) => "Import  ·  JSON",
+            Source::Imported(_) => tr("Import  ·  JSON", "Import  ·  JSON"),
             Source::Saved(_) => tr("My layouts", "Eigene Layouts"),
             Source::Preset(_) | Source::Design(_) => tr("Template", "Vorlage"),
         };
@@ -458,7 +475,7 @@ impl App {
         );
         ui.interact(name_box, Id::unique("plan-name"), Sense::hover())
             .on_hover_text(&plan.name);
-        let summary = layout_summary(plan);
+        let summary = layout_summary(plan, &self.displays[self.monitor]);
         label(&p, pos2(ix, iy + 8.), &summary, text(14.), t.muted);
         if t.button(
             ui,
@@ -495,20 +512,33 @@ impl App {
             tabs.selectable_value(&mut self.group, Some(i), format!("{a}:{b}"));
         }
         if let Some(group) = self.group {
+            let first = group * PER_GROUP;
+            let count = if group + 1 == FORMATS.len() {
+                self.designs.len() - first
+            } else {
+                PER_GROUP
+            };
             p.text(
                 h.right_center(),
                 Align2::RIGHT_CENTER,
-                tr("4 designs  ·  0–4 px gap", "4 Designs  ·  0–4 px Abstand"),
+                if count > PER_GROUP {
+                    tr(
+                        "5 designs  ·  Optional icon gap",
+                        "5 Designs  ·  Optionale Icon-Lücke",
+                    )
+                } else {
+                    tr("4 designs  ·  0–4 px gap", "4 Designs  ·  0–4 px Abstand")
+                },
                 text(14.),
                 t.muted,
             );
             let (row, _) = ui.allocate_exact_size(vec2(w, 100.), Sense::hover());
-            let cw = (w - 12. * (PER_GROUP - 1) as f32) / PER_GROUP as f32;
-            for i in 0..PER_GROUP {
+            let cw = (w - 12. * (count - 1) as f32) / count as f32;
+            for i in 0..count {
                 self.card(
                     ui,
                     at(x + i as f32 * (cw + 12.), row.top(), cw, row.height()),
-                    Source::Design(group * PER_GROUP + i),
+                    Source::Design(first + i),
                     "",
                 );
             }
@@ -569,7 +599,7 @@ impl App {
             let (row, _) = ui.allocate_exact_size(vec2(w, 131.), Sense::hover());
             for (i, &id) in chunk.iter().enumerate() {
                 let source = match id {
-                    Source::Imported(_) => "Import",
+                    Source::Imported(_) => tr("Import", "Import"),
                     Source::Live(_) => "KZones",
                     _ => tr("Local", "Lokal"),
                 };
@@ -615,6 +645,41 @@ impl App {
         ui.set_width(490.);
         ui.add_space(6.);
         match dialog {
+            Dialog::Settings => {
+                use crate::language::Language;
+                let material = ui.painter().add(Shape::Noop);
+                ui.heading(tr("Settings", "Einstellungen"));
+                ui.add_space(12.);
+                let mut choice = Language::preference();
+                ui.horizontal(|ui| {
+                    ui.label(tr("Language", "Sprache"));
+                    ComboBox::from_id_salt("language")
+                        .width(245.)
+                        .selected_text(choice.label())
+                        .show_ui(ui, |ui| {
+                            for lang in Language::ALL {
+                                ui.selectable_value(&mut choice, lang, lang.label());
+                            }
+                        });
+                });
+                if choice != Language::preference() {
+                    storage::save_language(&storage::preferences(), choice)?;
+                    choice.activate();
+                    if !self.displays.is_empty() {
+                        let group = self.group;
+                        self.choose_monitor(self.monitor);
+                        self.group = group;
+                    }
+                    self.status.clear();
+                    ctx.request_repaint();
+                }
+                ui.add_space(16.);
+                close = ui.button(tr("Close", "Schließen")).clicked();
+                ui.painter().set(
+                    material,
+                    crate::look::metal(ui.painter(), ui.min_rect().expand(5.), 5),
+                );
+            }
             Dialog::Export(format, geometry) => {
                 ui.heading(tr("Export layout", "Layout exportieren"));
                 ui.label(&self.plan(self.selected).name);
@@ -691,7 +756,10 @@ impl App {
                 );
                 ui.label("© 2026 S.F. WaveboSF");
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Downloads  ·  Linux, Windows 11, macOS");
+                    ui.label(format!(
+                        "{}  ·  Linux, Windows 11, macOS",
+                        tr("Downloads", "Downloads")
+                    ));
                     let url = "https://github.com/WaveboSF/Tily_VLE/releases/latest";
                     if ui
                         .button(tr("Copy link", "Link kopieren"))
@@ -862,7 +930,18 @@ impl App {
     }
 }
 
-fn layout_summary(plan: &Plan) -> String {
+fn layout_summary(plan: &Plan, display: &crate::storage::Display) -> String {
+    if let Some(gap) = plan.icon_gap(display.screen) {
+        return format!(
+            "{} {}  ·  {} {}–{}  ·  {:.0} px",
+            plan.zones.len(),
+            tr("windows", "Fenster"),
+            tr("Icon gap", "Icon-Lücke"),
+            gap.pair.before + 1,
+            gap.pair.after + 1,
+            crate::editor::physical(gap.frame(), display.scale)[gap.pair.axis + 2]
+        );
+    }
     format!(
         "{} {}    ·    {} {} px",
         plan.zones.len(),

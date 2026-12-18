@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+#[path = "icon_gap.rs"]
+pub(crate) mod icon_gap;
+
 pub const MAX_ZONES: usize = 128;
 const EPS: f64 = 1e-7;
 type Extra = Map<String, Value>;
@@ -13,6 +16,12 @@ pub struct Layout {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub padding: Option<u32>,
     pub zones: Vec<Zone>,
+    #[serde(
+        default,
+        rename = "tilyIconGap",
+        skip_serializing_if = "Option::is_none"
+    )]
+    icon_gap: Option<icon_gap::SavedGap>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -132,6 +141,7 @@ impl Layout {
             name: name.into(),
             padding: Some(padding),
             zones,
+            icon_gap: None,
             extra: Extra::new(),
         }
     }
@@ -510,6 +520,7 @@ impl Layout {
         let mut copy = self.clone();
         if geometry_only {
             copy.extra.clear();
+            copy.icon_gap = None;
         }
         for z in &mut copy.zones {
             if geometry_only {

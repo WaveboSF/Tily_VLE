@@ -19,6 +19,13 @@ pub struct Display {
     pub dpi: Option<f64>,
 }
 
+impl Display {
+    pub fn scale_label(&self) -> String {
+        let scale = self.scale;
+        format!("{:.0} %", scale * 100.)
+    }
+}
+
 pub fn state() -> PathBuf {
     env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
@@ -97,4 +104,58 @@ pub fn conflict() -> String {
         "Layouts wurden anderswo geändert. Bitte den Editor neu öffnen.",
     )
     .into()
+}
+
+pub fn preferences() -> PathBuf {
+    crate::look::config().join("tily-vle")
+}
+
+use crate::language::Language;
+
+pub fn load_language(config: &Path) -> Result<Language, String> {
+    let path = config.join("language");
+    match fs::read_to_string(path) {
+        Ok(code) => match code.trim() {
+            "auto" => return Ok(Language::Auto),
+            "de" => return Ok(Language::German),
+            "en" => return Ok(Language::English),
+            "fr" => return Ok(Language::French),
+            "es" => return Ok(Language::Spanish),
+            _ => {}
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Language::Auto),
+        Err(_) => {}
+    }
+    Err(tr(
+        "Cannot read the language preference.",
+        "Die Spracheinstellung konnte nicht gelesen werden.",
+    )
+    .into())
+}
+
+pub fn save_language(dir: &Path, language: Language) -> Result<(), String> {
+    let code = match language {
+        Language::Auto => "auto",
+        Language::German => "de",
+        Language::English => "en",
+        Language::French => "fr",
+        Language::Spanish => "es",
+    };
+    let write = || -> std::io::Result<()> {
+        fs::create_dir_all(dir)?;
+        let mut tmp = NamedTempFile::new_in(dir)?;
+        writeln!(tmp, "{code}")?;
+        tmp.as_file().sync_all()?;
+        tmp.persist(dir.join("language"))?;
+        Ok(())
+    };
+    write().map_err(|e| {
+        format!(
+            "{} {e}",
+            tr(
+                "Cannot save the language preference.",
+                "Die Spracheinstellung konnte nicht gespeichert werden."
+            )
+        )
+    })
 }

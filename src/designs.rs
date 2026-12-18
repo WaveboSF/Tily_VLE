@@ -5,6 +5,7 @@ use crate::{
 
 pub const PER_GROUP: usize = 4;
 pub const FORMATS: [(u8, u8); 4] = [(16, 9), (16, 10), (21, 9), (32, 9)];
+pub const ICON_INDEX: usize = (FORMATS.len() - 1) * PER_GROUP + 1;
 
 pub fn nearest(s: Screen) -> usize {
     let ratio = s.w.max(s.h) / s.w.min(s.h);
@@ -14,6 +15,37 @@ pub fn nearest(s: Screen) -> usize {
         .min_by_key(|(_, (w, h))| ((ratio - f64::from(*w) / f64::from(*h)).abs() * 10000.) as u32)
         .unwrap()
         .0
+}
+
+pub fn icon_width(display: &crate::storage::Display) -> f64 {
+    // Plasma already reports metrics in logical pixels.
+    131_f64.min((display.screen.w * 0.12).floor())
+}
+
+pub fn with_desktop_icons(display: &crate::storage::Display) -> Layout {
+    let s = display.screen;
+    let mut layout = Layout::new(
+        tr("With icon gap", "Mit Icon-Lücke"),
+        0,
+        vec![
+            Zone::new(0., 0., 26., 100.),
+            Zone::new(26., 0., 47., 100.),
+            Zone::new(73., 0., 27., 53.),
+            Zone::new(73., 53., 27., 47.),
+        ],
+    );
+    layout.align_edges(s);
+    layout.set_icon_gap(
+        s,
+        crate::model::icon_gap::IconPair {
+            before: 0,
+            after: 1,
+            axis: 0,
+        },
+        (s.w * 0.26).floor(),
+        icon_width(display),
+    );
+    layout
 }
 
 pub fn compact(screen: Screen) -> Vec<Layout> {

@@ -291,6 +291,22 @@ impl Theme {
         };
         p.rect_filled(r, 5, base);
         let p = p.with_clip_rect(r.intersect(p.clip_rect()));
+        if let Some(gap) = l.icon_gap(screen) {
+            let column = pixel_rect(r, screen, gap.frame());
+            let ink = if self.dark {
+                Color32::from_rgb(255, 202, 107)
+            } else {
+                Color32::from_rgb(148, 88, 8)
+            };
+            p.rect_filled(column, 0, mix(base, ink, 0.18));
+            let size = (column.size()[gap.pair.axis] * 0.66).clamp(1., 7.);
+            for i in 0..5 {
+                let mut center = column.center();
+                let along = 1 - gap.pair.axis;
+                center[along] = column.min[along] + column.size()[along] * (0.12 + i as f32 * 0.19);
+                p.rect_filled(Rect::from_center_size(center, Vec2::splat(size)), 1, ink);
+            }
+        }
         for (i, z) in l.zones.iter().enumerate() {
             let mut b = pixel_rect(r, screen, z.frame(screen, l.gap()));
             if !b.is_positive() {

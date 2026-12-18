@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 #[path = "../src/language.rs"]
 mod language;
 #[allow(dead_code)]

@@ -1,3 +1,5 @@
+mod storage;
+use plasma as platform;
 mod designs;
 mod editor;
 mod gallery;
@@ -5,14 +7,15 @@ mod kzones;
 mod language;
 mod look;
 mod model;
+#[cfg(test)]
+mod placement;
 mod plasma;
-mod storage;
 #[cfg(test)]
 mod tests;
 
 use editor::{Action, Editor};
 use eframe::egui::{self, Context, ViewportCommand};
-use language::{german, tr};
+use language::tr;
 use model::Layout;
 use std::{
     sync::mpsc::{self, Receiver},
@@ -31,6 +34,7 @@ enum Source {
 
 enum Dialog {
     About,
+    Settings,
     Export(model::Format, bool),
     Create(String, bool),
     Remove(usize),
@@ -64,29 +68,31 @@ struct App {
 fn presets(count: usize, screen: model::Screen) -> Vec<Layout> {
     let mut list = model::templates(count);
     let names = [
-        "Solo",
-        "Staffel",
-        "Nebeneinander",
-        "Übereinander",
-        "Mosaik",
-        "Breite Mitte",
+        tr("Solo", "Solo"),
+        tr("Cascade", "Staffel"),
+        tr("Side by side", "Nebeneinander"),
+        tr("Stacked", "Übereinander"),
+        tr("Mosaic", "Mosaik"),
+        tr("Wide center", "Breite Mitte"),
     ];
     for (l, name) in list.iter_mut().zip(names) {
         l.align_edges(screen);
-        if german() {
-            l.name = name.into();
-        }
+        l.name = name.into();
     }
     list
 }
 
 impl App {
     fn new(ctx: &Context) -> Self {
+        let preference = storage::load_language(&storage::preferences());
+        if let Ok(choice) = &preference {
+            choice.activate();
+        }
         look::fonts(ctx);
         let theme = look::Theme::read(ctx);
         theme.setup(ctx);
-        let displays = plasma::displays();
-        let mut status = String::new();
+        let displays = crate::platform::displays();
+        let mut status = preference.err().unwrap_or_default();
         let (live, setup) = kzones::inspect();
         let saved = storage::library().unwrap_or_else(|e| {
             status = e;
@@ -168,15 +174,19 @@ impl App {
     }
 
     fn save(&mut self) -> Result<(), String> {
-        let Some(editor) = &self.editor else {
+        if self.editor.is_none() {
             return Ok(());
-        };
-        let plan = editor.layout.clone();
+        }
+        self.save_pending_layout()
+    }
+
+    fn save_pending_layout(&mut self) -> Result<(), String> {
+        let plan = self.pending_layout().clone();
         if !plan.fits(self.displays[self.monitor].screen) {
             return Err(tr("Check name and gap.", "Name und Abstand prüfen.").into());
         }
         let mut list = self.saved.clone();
-        let idx = if let Some(i) = editor.replace {
+        let idx = if let Some(i) = self.editor.as_ref().and_then(|e| e.replace) {
             list[i] = plan;
             i
         } else if let Some(i) = list.iter().position(|l| l == &plan) {
@@ -238,7 +248,9 @@ impl App {
         let data = plasma::activate(&expected, plan);
         let (tx, job) = mpsc::channel();
         let ctx = ctx.clone();
+        let language = language::Language::preference();
         std::thread::spawn(move || {
+            language.activate();
             let _ = tx.send(plasma::apply(&expected, &data));
             ctx.request_repaint();
         });
@@ -277,7 +289,15 @@ impl App {
         let s = self.displays[index].screen;
         self.group = Some(designs::nearest(s));
         self.designs = designs::compact(s);
+        self.designs.insert(
+            designs::ICON_INDEX,
+            designs::with_desktop_icons(&self.displays[index]),
+        );
         self.presets = presets(self.count, s);
+    }
+
+    fn editor_fullscreen(&self) -> bool {
+        self.editor.as_ref().is_some_and(|editor| editor.full)
     }
 
     fn fallback(&mut self, ctx: &Context) {
@@ -337,7 +357,7 @@ impl App {
         if self.allow_close {
             return Ok(());
         }
-        if self.reviewing {
+        if std::mem::take(&mut self.reviewing) {
             self.review_layout(ui)?;
         } else if let Some(editor) = self.editor.as_mut() {
             match editor.show(
@@ -368,13 +388,12 @@ impl eframe::App for App {
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
         [0.; 4]
     }
-    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         if let Err(e) = self.update(ui) {
-            self.reviewing = false;
             self.dialog = Some(Dialog::Error(e));
             ui.ctx().request_repaint();
         }
-        let full = self.editor.as_ref().is_some_and(|e| e.full);
+        let full = self.editor_fullscreen();
         if self.fullscreen != full {
             ui.ctx()
                 .send_viewport_cmd(ViewportCommand::Fullscreen(full));
@@ -402,4 +421,26 @@ fn main() -> eframe::Result {
 
 fn action_label() -> &'static str {
     tr("Apply layout…", "Layout übernehmen…")
+}
+
+// Holding Esc must not go through multiple views or open a discard dialog.
+fn consume_escape(ctx: &Context) -> bool {
+    ctx.input_mut(|input| {
+        let fresh = input.events.iter().any(|e| {
+            matches!(
+                e,
+                egui::Event::Key {
+                    key: egui::Key::Escape,
+                    pressed: true,
+                    repeat: false,
+                    ..
+                }
+            )
+        });
+        input.consume_key(egui::Modifiers::NONE, egui::Key::Escape) && fresh
+    })
+}
+
+fn units() -> &'static str {
+    "Plasma"
 }
