@@ -12,20 +12,20 @@ follow the system again. The fallback language is English.
 
 ## Downloads
 
-**[Tily_VLE 1.1.1](https://github.com/WaveboSF/Tily_VLE/releases/tag/v1.1.1) · Updated 18 December 2026**
+**[Tily_VLE 1.1.1](https://github.com/WaveboSF/Tily_VLE/releases/tag/v1.1.1) · Updated 19 December 2026**
 
-The updated Windows and Mac builds remember your last saved or confirmed
-layout. Windows 11 can now show [layout thumbnails while you drag a window](#drag-a-window-on-windows-11).
-Both the Windows installer and portable ZIP include this feature.
-**Download the new checksums** with these packages. The Linux files are unchanged.
+The Mac installer and app-only ZIP now include [drag targets](#drag-a-window-on-macos).
+Both macOS and [Windows 11](#drag-a-window-on-windows-11) can show a small map
+of your saved layout as you move a window. **Download fresh checksums** with
+the Mac packages. The Linux and Windows files are unchanged in this update.
 
 > [!IMPORTANT]
-> **macOS update · You may need to allow window control again.**
-> You can design, save and export layouts without Accessibility access.
-> To move other apps’ windows, enable the installed **Tily_VLE** app in
-> **System Settings → Privacy & Security → Accessibility**.
-> A new ad hoc signature can require fresh approval even when the version
-> stays at 1.1.1. [What to do if access still fails](#macos-window-access)
+> **macOS window control is optional.** You can edit, save and export layouts
+> without it. On macOS 27.3 or later, use **Choose Apps** to limit control
+> to the apps you want to move. A new ad hoc signature may require fresh
+> approval even when the version stays at 1.1.1.
+>
+> **[Mac setup in English](#macos-window-access) · [Mac-Anleitung auf Deutsch](#macos-auf-deutsch)**
 
 | Platform | Installer | Manual installation |
 | --- | --- | --- |
@@ -63,7 +63,8 @@ before updating. The installers run under your account and keep your layouts.
   setting for the current session. Even with the bar hidden, dragging to
   the top edge can still maximize the window.
 
-- **macOS** — Extract the setup ZIP, open **Tily_VLE Setup** and choose
+- **macOS** — If Tily_VLE is running, choose **Quit Tily_VLE** in the menu bar.
+  Extract the setup ZIP, open **Tily_VLE Setup** and choose
   **Install / Update**. The app goes into your personal Applications folder.
   Select the alias option to add a desktop shortcut. To remove the app,
   open the same setup again and choose **Uninstall**.
@@ -93,13 +94,13 @@ windows each time you apply a layout. Tily_VLE never replays moves at login.
 > [!IMPORTANT]
 > **Zone Overlay and Zone Selector are available only on Linux with KDE Plasma and KZones.**
 > Windows 11 has its own Tily_VLE drag targets when background mode is on.
-> The current macOS download supports manual window assignment in the editor.
+> On macOS, enable window control and close the editor to use Tily_VLE drag targets.
 
 | Platform | While dragging a window | What **Apply layout…** does |
 | --- | --- | --- |
 | Linux · KDE Plasma | KZones can show targets immediately, at the top edge, or both. | Sets the KZones layout. Drag each window to its target. |
 | Windows 11 | [Drop on a Tily_VLE thumbnail](#drag-a-window-on-windows-11) with the editor closed. Windows Snap is separate. | Assign open windows to numbered positions and confirm to move them. |
-| macOS | macOS controls edge tiling. | Assign open windows and confirm. Moving them requires **Privacy & Security → Accessibility → Tily_VLE**. |
+| macOS | [Drop on a Tily_VLE map](#drag-a-window-on-macos) while the menu bar icon is active and the editor is closed. | Assign open windows and confirm. Moving them requires [window access](#macos-window-access). |
 
 ### First use on KDE Plasma
 
@@ -147,23 +148,129 @@ Restore minimized or maximized windows first. The editor uses the work area
 available around the taskbar or Dock. Applications may enforce minimum sizes.
 If a move fails, **Restore positions** can undo moves already made.
 
+### Drag a window on macOS
+
+1. [Allow window control](#macos-window-access) for the app you want to move.
+2. In Tily_VLE, turn on **Settings → Show layout targets when dragging windows**.
+   This option starts off. Save or confirm a layout, then close the editor.
+   The Tily_VLE icon stays in the menu bar.
+3. Drag a resizable window by its title bar. Each target shows a map of the
+   whole layout. Move the pointer onto a map and release when the intended
+   area lights up. To move freely, release between maps or hold **Control**.
+
+Opening the editor pauses the targets. **Quit Tily_VLE** stops them. Launch
+Tily_VLE again after signing in. Enabling drag targets adds no login item.
+If you see only the usual edge tiling, check the permission for that specific
+app and make sure the editor is closed.
+
 ### macOS window access
 
-Skip these steps if you only edit layouts. To move windows, grant access
-to the copy you intend to use. The installer puts it in your personal
-Applications folder.
+**Just editing layouts?** You can create, save and export them without
+granting window control. To try moving windows, start with one app and
+a blank document. You can add other apps later. Tily_VLE does not need
+Full Disk Access.
 
-1. Open **Tily_VLE**, choose **Apply layout…**, then **Allow window control…**.
-2. If no prompt appears, choose **Open Accessibility Settings…**. Enable
-   **Tily_VLE** under **Privacy & Security → Accessibility**.
-3. If the switch is already on but the updated app still lacks access, quit
-   Tily_VLE. Remove only the old **Tily_VLE** entry with **−**. Use **+** to
-   add the installed **Tily_VLE.app** from Applications, enable it and reopen
-   that same copy. Keep the setup app and any copies in Downloads out of this list.
+#### Choose individual apps on macOS 27.3 or later
 
-The app checks for access while open. You can turn access off again in
-[Accessibility settings](https://support.apple.com/guide/mac-help/mh43185/mac).
-The menu bar icon is available while Tily_VLE is running.
+1. Open a normal, resizable window in the app you want to move, for example
+   TextEdit. Launch the installed **Tily_VLE.app** from Applications.
+2. In Tily_VLE, choose **Settings → Allow window control…** and select
+   **TextEdit**. A checkmark means macOS currently allows access to that app.
+3. **No prompt?** Click **Open Privacy & Security…** in Tily_VLE.
+   In System Settings, look for **Privacy & Security → System & App Protection Override**.
+   The name of this pane can sound alarming. It also lets you grant access
+   to just one app.
+4. Click **+** and choose **Tily_VLE**. Check the recent requests at the
+   bottom of the menu. If necessary, browse to the installed app in your
+   personal Applications folder. Leave the installer out of this list.
+5. Click **Choose Apps**, add **TextEdit** and confirm. These are two
+   different selections. **Tily_VLE** is the controller. **TextEdit** is
+   the app it may control.
+6. Choose **Ask First** to confirm requests or **At Any Time** for ongoing
+   access to that app. Click **Done**. If prompted, authenticate in macOS.
+   Return to Tily_VLE and [try the drag steps](#drag-a-window-on-macos).
+
+Window control can allow actions beyond moving and resizing windows in each
+selected app. Grant access only to apps you trust Tily_VLE to control.
+[Apple explains the scope of these permissions](https://support.apple.com/en-us/149699).
+
+| What you see | What to do |
+| --- | --- |
+| Tily_VLE already lists individual apps | Click the info button next to Tily_VLE. Use **+** inside its details to add the missing app. Check its permission and click **Done**. |
+| Tily_VLE can control the entire Mac | To narrow the grant, remove access for Tily_VLE only. Add it again with **+** and choose **Choose Apps**. |
+| The window snaps at an edge, but there are no maps | Edge tiling can come from macOS. Check the permission for that app, enable drag targets, save the layout and close the editor. Look for the menu bar icon. |
+| Targets work in one app but not another | Check the second app’s permission. Try a standard window outside full screen. Some apps impose minimum sizes. |
+| Access stopped working after an update | A locally signed build may require approval again. Quit Tily_VLE from its menu, check the installed copy and renew only its entry if necessary. |
+
+#### Earlier macOS versions
+
+In Tily_VLE, choose **Settings → Allow window control…**. If needed, enable
+the installed app under **System Settings → Privacy & Security → Accessibility**
+or **System Preferences → Security & Privacy → Privacy → Accessibility**.
+The available options depend on the macOS version.
+
+### macOS auf Deutsch
+
+**Zum Entwerfen, Speichern und Exportieren brauchst du keine Freigabe.**
+Probiere die Fenstersteuerung zuerst mit einem leeren Dokument in einer
+einzigen App aus. Festplattenvollzugriff ist dafür nicht nötig.
+
+**Einzelne Apps ab macOS 27.3 freigeben**
+
+1. Öffne beispielsweise TextEdit mit einem leeren Dokument. Starte die
+   installierte **Tily_VLE.app** aus deinem persönlichen Programme-Ordner.
+2. Wähle in Tily_VLE **Einstellungen → Fensterzugriff erlauben…** und
+   klicke auf **TextEdit**. Ein Häkchen zeigt an, dass macOS den Zugriff
+   derzeit erlaubt.
+3. **Keine Rückfrage?** Klicke in Tily_VLE auf **Datenschutz & Sicherheit öffnen…**.
+   In den Systemeinstellungen findest du unter **Datenschutz & Sicherheit**
+   den Punkt **Umgehen von Schutzfunktionen für System und Apps**. Trotz
+   des Namens kannst du hier gezielt einzelne Apps freigeben.
+4. Klicke auf **+**. Wähle **Tily_VLE** aus den letzten Anfragen unten im
+   Menü oder aus dem Programme-Ordner. Wähle die installierte App,
+   keinesfalls das Installationsprogramm.
+5. Klicke auf **Apps auswählen** und füge **TextEdit** hinzu. Du wählst
+   also zweimal aus. **Tily_VLE** soll die Fenster steuern. **TextEdit**
+   ist die App, deren Fenster bewegt werden dürfen.
+6. Wähle **Zuerst fragen** für eine Rückfrage oder **Immer** bzw. **Jederzeit**
+   für dauerhaften Zugriff auf diese App. Klicke auf **Fertig**. Bestätige
+   die Änderung bei Bedarf direkt in macOS.
+
+Die Freigabe kann auch andere Aktionen in der ausgewählten App erlauben.
+Beschränke sie auf die Apps, die du mit Tily_VLE steuern möchtest.
+[Apple erklärt den Umfang der Freigaben](https://support.apple.com/de-de/149699).
+
+**Das erste Fenster einrasten lassen**
+
+1. Aktiviere in Tily_VLE **Einstellungen → Layoutfelder beim Ziehen von Fenstern anzeigen**.
+   Speichere oder bestätige dein Layout und schließe das Editorfenster.
+   Das Tily_VLE-Symbol bleibt in der Menüleiste.
+2. Ziehe das TextEdit-Fenster an der Titelleiste. Die kleinen Vorschauen
+   zeigen jeweils das ganze Layout. Ziehe den Mauszeiger auf eine Vorschau.
+   Sobald das große Zielfeld aufleuchtet, lass die Maustaste los.
+3. Zum freien Verschieben halte **Ctrl** gedrückt oder lass zwischen den
+   Vorschauen los. Das Öffnen des Editors pausiert die Ziehfelder.
+   **Tily_VLE beenden** stoppt sie. Starte Tily_VLE nach der Anmeldung
+   erneut, wenn du die Ziehfelder verwenden möchtest.
+
+**Wenn etwas fehlt**
+
+- **Eine weitere App freigeben** geht über das **ⓘ** neben Tily_VLE.
+  Mit dem **+** im Detailfenster ergänzt du die App. Prüfe ihre Freigabe
+  und klicke auf **Fertig**.
+- **Vollzugriff einschränken** geht über **Zugriff entfernen** beim Eintrag
+  von Tily_VLE. Füge Tily_VLE danach über **+** erneut hinzu und wähle
+  **Apps auswählen**.
+- **Nur die Bildschirmkante reagiert?** Das kann die Fensteraufteilung von
+  macOS sein. Prüfe die Freigabe für die jeweilige App, das Menüleistensymbol
+  und die Einstellung für die Ziehfelder. Verwende ein normales Fenster
+  außerhalb des Vollbilds. Manche Apps haben eine Mindestgröße.
+- **Nach einem Update** kann macOS trotz gleicher Versionsnummer erneut
+  nachfragen. Beende Tily_VLE über das Menü und erneuere bei Bedarf nur
+  den Eintrag der installierten App.
+- **Auf älteren macOS-Versionen** findest du die Freigabe unter
+  **Datenschutz & Sicherheit → Bedienungshilfen** oder unter
+  **Sicherheit → Datenschutz → Bedienungshilfen**.
 
 ### Drag a window on Windows 11
 
